@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiết 9: Kiến thức cơ bản về mạng nơ-ron nhân tạo – Giáo dục AI 11</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Cấu hình font chữ toàn cục */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #0f172a;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* Hiệu ứng chuyển slide mượt mà */
+        .slide-panel {
+            display: none;
+            animation: slideFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .slide-panel.active {
+            display: flex;
+        }
+        @keyframes slideFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Hiệu ứng phát sáng nút mạng nơ-ron khi mô phỏng */
+        .nn-glow {
+            filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.85));
+            transition: all 0.3s ease;
+        }
+        .nn-edge-active {
+            stroke: #f59e0b !important;
+            stroke-width: 2.6 !important;
+            opacity: 1 !important;
+        }
+
+        /* Thanh cuộn tinh gọn */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Dòng kẻ viết tay cho Phiếu học tập chuẩn A4 */
+        .write-lines-xs {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 20px,
+                #cbd5e1 20px,
+                #cbd5e1 21px
+            );
+            line-height: 21px;
+            min-height: 42px;
+        }
+        .write-lines-sm {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 21px,
+                #cbd5e1 21px,
+                #cbd5e1 22px
+            );
+            line-height: 22px;
+            min-height: 66px;
+        }
+        .write-lines-md {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 22px,
+                #cbd5e1 22px,
+                #cbd5e1 23px
+            );
+            line-height: 23px;
+            min-height: 92px;
+        }
+
+        /* Khổ giấy A4 xem trước trên màn hình */
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            padding: 10mm 12mm;
+            margin: 0 auto 24px auto;
+            color: #0f172a;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 850px) {
+            .a4-sheet {
+                width: 100%;
+                min-height: auto;
+                padding: 16px;
+            }
+        }
+
+        /* CẤU HÌNH IN ẤN CHUẨN KHỔ A4 CHO PHIẾU 11.6.2 & PHIẾU NHÓM */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            #presentation-app,
+            #worksheet-toolbar,
+            #toast-box,
+            .no-print {
+                display: none !important;
+            }
+            #worksheet-modal {
+                display: block !important;
+                position: static !important;
+                inset: auto !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            #worksheet-scroll-area {
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            .a4-sheet {
+                width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 2mm 4mm !important;
+                border: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-purple-200 selection:text-slate-900">
+
+    <!-- THÔNG BÁO TOAST (KHÔNG DÙNG ALERT) -->
+    <div id="toast-box" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =================================================================== -->
+    <!-- ỨNG DỤNG BÀI GIẢNG TƯƠNG TÁC – TIẾT 9 (10 SLIDES)                   -->
+    <!-- =================================================================== -->
+    <div id="presentation-app" class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+        <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG -->
+        <header class="w-full bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30 backdrop-blur">
+            <div class="flex items-center gap-2.5">
+                <button onclick="toggleDrawer()" title="Danh sách 10 Slide" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-2 text-sm font-semibold">
+                    <i class="fa-solid fa-bars"></i>
+                    <span class="hidden md:inline">10 Slide</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-600 to-fuchsia-700 flex items-center justify-center text-white shadow">
+                        <i class="fa-solid fa-brain text-sm"></i>
+                    </span>
+                    <div class="leading-tight">
+                        <div class="text-xs sm:text-sm font-bold text-white">Tiết 9: Kiến thức cơ bản về mạng nơ-ron nhân tạo</div>
+                        <div class="text-[11px] text-slate-400 hidden sm:block">Giáo dục Trí tuệ nhân tạo 11 • Mạch C5: Thuật toán AI • YCCĐ 11.C5.1</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỤM CÔNG CỤ GIÁO VIÊN -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="toggleNotes()" id="btn-toggle-notes" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="Bật/Tắt Lời dẫn Giáo viên (Phím N)">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                    <span class="hidden sm:inline">Lời dẫn GV</span>
+                </button>
+
+                <button onclick="openWorksheetModal('p1162', false)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="Xem & In Phiếu học tập 11.6.2 chuẩn A4 (Phím P)">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Phiếu 11.6.2 <span class="hidden md:inline">(In A4)</span></span>
+                </button>
+
+                <button onclick="toggleFullscreen()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Toàn màn hình">
+                    <i id="fullscreen-icon" class="fa-solid fa-expand"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- NGĂN KÉO DANH SÁCH 10 SLIDES -->
+        <div id="slide-drawer-backdrop" onclick="toggleDrawer()" class="fixed inset-0 bg-black/60 z-40 hidden"></div>
+        <aside id="slide-drawer" class="fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-slate-900 border-r border-slate-800 z-50 transform -translate-x-full transition-transform duration-300 flex flex-col">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-purple-400"></i>
+                    Mục lục 10 Slide – Tiết 9
+                </div>
+                <button onclick="toggleDrawer()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="drawer-list" class="flex-1 overflow-y-auto p-3 space-y-1.5">
+                <!-- Tạo tự động bằng JS -->
+            </div>
+            <div class="p-3 border-t border-slate-800 text-xs text-slate-400 bg-slate-950/60">
+                <i class="fa-regular fa-keyboard mr-1"></i> Phím tắt: <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">→</kbd> chuyển slide • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">N</kbd> lời dẫn • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">P</kbd> in phiếu
+            </div>
+        </aside>
+
+        <!-- KHUNG HIỂN THỊ SLIDE CHÍNH -->
+        <main id="slide-viewport" class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 lg:p-5 overflow-y-auto">
+            <!-- KHUNG SLIDE TỈ LỆ RỘNG -->
+            <div class="w-full max-w-6xl bg-slate-50 text-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col min-h-[545px] lg:min-h-[615px] relative">
+
+                <!-- ================================================= -->
+                <!-- SLIDE 1: TRANG BÌA – MẠNG NƠ-RON NHÂN TẠO (ANN)   -->
+                <!-- ================================================= -->
+                <section class="slide-panel active flex-col flex-1 bg-gradient-to-br from-slate-900 via-purple-950 to-indigo-950 text-white p-6 sm:p-10 lg:p-12 justify-between relative overflow-hidden" data-slide="1">
+                    <!-- Trang trí nền phát sáng -->
+                    <div class="absolute -top-24 -right-24 w-80 h-80 bg-fuchsia-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-purple-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs sm:text-sm font-semibold text-purple-200">
+                            <i class="fa-solid fa-graduation-cap text-amber-400"></i>
+                            GIÁO DỤC TRÍ TUỆ NHÂN TẠO LỚP 11 • MẠCH C5: MỘT SỐ THUẬT TOÁN AI
+                        </div>
+                        <span class="px-3.5 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold">
+                            YCCĐ 11.C5.1
+                        </span>
+                    </div>
+
+                    <div class="relative z-10 my-5 sm:my-6 text-center max-w-4xl mx-auto">
+                        <!-- Biểu tượng nửa não người chuyển hóa sang mạng nơ-ron nhân tạo phát sáng -->
+                        <div class="inline-flex items-center gap-3 bg-slate-900/70 border border-purple-400/40 rounded-2xl px-5 py-2.5 mb-4 shadow-lg">
+                            <span class="flex items-center gap-1.5 text-pink-300 text-xs sm:text-sm font-extrabold">
+                                <i class="fa-solid fa-brain text-lg"></i> Nơ-ron sinh học
+                            </span>
+                            <span class="text-amber-400 font-black">➔</span>
+                            <span class="flex items-center gap-1.5 text-cyan-300 text-xs sm:text-sm font-extrabold">
+                                <i class="fa-solid fa-network-wired text-lg"></i> Mạng nơ-ron nhân tạo (ANN)
+                            </span>
+                        </div>
+
+                        <div class="text-fuchsia-300 font-bold tracking-wider uppercase text-xs sm:text-sm mb-2">
+                            BÀI 9 – TIẾT 9 • ARTIFICIAL NEURAL NETWORK (ANN)
+                        </div>
+                        <h1 class="text-3xl sm:text-5xl lg:text-5xl font-black tracking-tight text-white leading-tight mb-5">
+                            KIẾN THỨC CƠ BẢN VỀ<br class="hidden sm:inline">
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-300 via-purple-200 to-cyan-300">MẠNG NƠ-RON NHÂN TẠO</span>
+                        </h1>
+
+                        <!-- Thông điệp mở đầu -->
+                        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 mb-5 shadow-xl">
+                            <p class="text-lg sm:text-2xl font-bold text-amber-300 leading-snug">
+                                “Khi máy tính học cách kết nối <span class="text-fuchsia-300">giống như bộ não con người</span>.”
+                            </p>
+                        </div>
+
+                        <!-- Kết nối kiến thức -->
+                        <div class="inline-flex flex-col sm:flex-row items-center gap-3 bg-purple-900/50 border border-purple-400/30 rounded-2xl px-5 py-3 text-left">
+                            <div class="w-10 h-10 rounded-xl bg-purple-500/30 flex items-center justify-center text-purple-200 shrink-0">
+                                <i class="fa-solid fa-microchip text-xl"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs uppercase tracking-wider text-purple-200 font-bold">Mở đầu phần Thuật toán AI</div>
+                                <div class="text-sm sm:text-base font-medium text-white">
+                                    Khám phá công nghệ đứng sau hầu hết các hệ thống AI hiện đại: từ <strong>FaceID, Google Dịch</strong> đến <strong>ChatGPT, Gemini &amp; xe tự lái</strong>!
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10 text-xs sm:text-sm text-slate-300">
+                        <div class="flex items-center gap-4">
+                            <span><i class="fa-regular fa-clock text-amber-400 mr-1.5"></i>Thời lượng: 45 phút (10 Slide)</span>
+                            <span><i class="fa-solid fa-layer-group text-fuchsia-400 mr-1.5"></i>Trực quan – Không nặng toán phức tạp</span>
+                        </div>
+                        <button onclick="nextSlide()" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold transition shadow-lg flex items-center gap-2">
+                            Bắt đầu khám phá <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 2: MỤC TIÊU BÀI HỌC (ĐỊNH HƯỚNG)            -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 lg:p-10 justify-between bg-slate-50" data-slide="2">
+                    <div>
+                        <div class="flex items-center justify-between flex-wrap gap-2 mb-6">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-3 py-1 rounded-full">Định hướng • Quyết định 2422/QĐ-BGDĐT</span>
+                                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">3 Mục tiêu trọng tâm của Bài 9</h2>
+                            </div>
+                            <span class="text-xs font-semibold text-slate-500 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                                <i class="fa-solid fa-hand-pointer text-purple-600 mr-1"></i> Nhấn thẻ để làm nổi bật
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                            <!-- Mục tiêu 1 -->
+                            <div onclick="toggleCardFocus(this)" class="cursor-pointer group bg-white rounded-2xl p-5 border-2 border-slate-200 hover:border-purple-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                                            <i class="fa-solid fa-diagram-project"></i>
+                                        </div>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">Trực quan</span>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-slate-900 mb-2">Hiểu cấu trúc 3 lớp &amp; Trọng số</h3>
+                                    <p class="text-sm text-slate-600 leading-relaxed">
+                                        Hiểu trực quan 3 lớp <strong>Đầu vào – Lớp ẩn – Đầu ra</strong> và nguyên lí học bằng cách <strong>điều chỉnh trọng số</strong> của mạng nơ-ron nhân tạo.
+                                    </p>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-purple-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-nodes"></i> Dễ hiểu ở mức phổ thông
+                                </div>
+                            </div>
+
+                            <!-- Mục tiêu 2 -->
+                            <div onclick="toggleCardFocus(this)" class="cursor-pointer group bg-white rounded-2xl p-5 border-2 border-slate-200 hover:border-amber-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                                            <i class="fa-solid fa-lightbulb"></i>
+                                        </div>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-extrabold">11.C5.1</span>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-slate-900 mb-2">Nêu được các ứng dụng tiêu biểu</h3>
+                                    <p class="text-sm text-slate-600 leading-relaxed">
+                                        Nêu rõ các ứng dụng thực tế của mạng nơ-ron nhân tạo trong 4 lĩnh vực: <strong>Hình ảnh, Giọng nói, Ngôn ngữ</strong> và <strong>Dự báo/Gợi ý</strong>.
+                                    </p>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-amber-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bullseye"></i> Trọng tâm YCCĐ 11.C5.1
+                                </div>
+                            </div>
+
+                            <!-- Mục tiêu 3 -->
+                            <div onclick="toggleCardFocus(this)" class="cursor-pointer group bg-white rounded-2xl p-5 border-2 border-slate-200 hover:border-cyan-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="w-12 h-12 rounded-2xl bg-cyan-100 text-cyan-700 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                                            <i class="fa-solid fa-layer-group"></i>
+                                        </div>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-cyan-50 text-cyan-700 text-xs font-extrabold">Liên hệ</span>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-slate-900 mb-2">Liên hệ Học sâu (Deep Learning)</h3>
+                                    <p class="text-sm text-slate-600 leading-relaxed">
+                                        Hiểu vì sao xếp chồng nhiều lớp ẩn tạo nên <strong>Học sâu</strong> — “động cơ” của ChatGPT, Gemini, nhận diện khuôn mặt và xe tự lái.
+                                    </p>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-cyan-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-rocket"></i> Kết nối sản phẩm AI quanh ta
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Minh chứng đánh giá cuối giờ -->
+                    <div class="mt-6 bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900 text-white rounded-2xl p-5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-2xl shrink-0 shadow">
+                                <i class="fa-solid fa-file-lines"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Minh chứng đánh giá cá nhân • YCCĐ 11.C5.1</div>
+                                <div class="text-sm sm:text-base font-bold mt-0.5">
+                                    <strong>Phiếu học tập 11.6.2 (6 phút cuối giờ):</strong> Hoàn thành bảng <strong>04 ứng dụng tiêu biểu của mạng nơ-ron nhân tạo</strong> kèm Đầu vào – Đầu ra!
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="openWorksheetModal('p1162', false)" class="shrink-0 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                            <i class="fa-solid fa-print"></i> Xem Phiếu 11.6.2 (A4)
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 3: KHỞI ĐỘNG – ĐỌC CHỮ SỐ '5' VIẾT TAY XẤU  -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 justify-between bg-slate-50" data-slide="3">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-3 py-1 rounded-full">Hoạt động 1: Khởi động (5 phút)</span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">“Làm sao máy tính đọc được chữ viết tay xấu?”</h2>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-2xl border border-slate-200 shadow-sm">
+                            <span id="timer-s3" class="font-mono font-extrabold text-base text-slate-800 w-12 text-center">02:00</span>
+                            <button onclick="toggleTimer('s3', 120)" id="btn-timer-s3" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">Chạy</button>
+                            <button onclick="resetTimer('s3', 120)" class="p-1 text-slate-500 text-xs"><i class="fa-solid fa-rotate-left"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+                        <!-- Bên trái: 6 kiểu viết tay khác nhau của chữ số '5' (SVG chân thực) -->
+                        <div class="lg:col-span-6 bg-white rounded-2xl border-2 border-purple-200 p-4 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="text-xs font-black uppercase text-purple-700 mb-2.5 flex items-center justify-between">
+                                    <span><i class="fa-solid fa-pen-nib mr-1"></i> Cùng là chữ số “5” — 6 người viết 6 kiểu khác nhau!</span>
+                                    <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800">MNIST</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2.5">
+                                    <!-- Kiểu 1: Chuẩn -->
+                                    <div class="bg-slate-900 rounded-xl p-2 flex flex-col items-center">
+                                        <svg viewBox="0 0 80 80" class="w-16 h-16">
+                                            <path d="M 55 18 L 26 18 L 24 38 C 36 32, 56 36, 56 52 C 56 64, 40 68, 22 62" fill="none" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        <span class="text-[10px] text-slate-400 font-semibold">Chuẩn nét</span>
+                                    </div>
+                                    <!-- Kiểu 2: Nghiêng mạnh -->
+                                    <div class="bg-slate-900 rounded-xl p-2 flex flex-col items-center">
+                                        <svg viewBox="0 0 80 80" class="w-16 h-16">
+                                            <path d="M 62 16 L 34 20 L 25 40 C 38 35, 52 44, 48 56 C 44 67, 26 66, 16 58" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        <span class="text-[10px] text-slate-400 font-semibold">Nghiêng trái</span>
+                                    </div>
+                                    <!-- Kiểu 3: Bụng tròn lớn -->
+                                    <div class="bg-slate-900 rounded-xl p-2 flex flex-col items-center">
+                                        <svg viewBox="0 0 80 80" class="w-16 h-16">
+                                            <path d="M 50 16 L 26 16 L 27 32 C 45 28, 63 36, 61 52 C 59 66, 36 70, 22 60 C 16 55, 18 48, 23 48" fill="none" stroke="#e879f9" stroke-width="5" stroke-linecap="round"/>
+                                        </svg>
+                                        <span class="text-[10px] text-slate-400 font-semibold">Bụng tròn to</span>
+                                    </div>
+                                    <!-- Kiểu 4: Nét đứt / vội -->
+                                    <div class="bg-slate-900 rounded-xl p-2 flex flex-col items-center">
+                                        <svg viewBox="0 0 80 80" class="w-16 h-16">
+                                            <path d="M 32 18 L 58 14" fill="none" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
+                                            <path d="M 27 25 L 22 41 C 37 36, 52 44, 49 57 C 46 66, 30 66, 20 61" fill="none" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
+                                        </svg>
+                                        <span class="text-[10px] text-slate-400 font-semibold">Nét rời / viết vội</span>
+                                    </div>
+                                    <!-- Kiểu 5: Góc cạnh giống S -->
+                                    <div class="bg-slate-900 rounded-xl p-2 flex flex-col items-center">
+                                        <svg viewBox="0 0 80 80" class="w-16 h-16">
+                                            <path d="M 56 20 L 28 24 L 30 39 L 52 45 L 48 63 L 24 64" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        <span class="text-[10px] text-slate-400 font-semibold">Góc cạnh cứng</span>
+                                    </div>
+                                    <!-- Kiểu 6: Nét mảnh ngoáy -->
+                                    <div class="bg-slate-900 rounded-xl p-2 flex flex-col items-center">
+                                        <svg viewBox="0 0 80 80" class="w-16 h-16">
+                                            <path d="M 60 22 C 45 20, 34 22, 26 26 L 20 42 C 32 37, 57 42, 53 55 C 49 66, 31 67, 19 64" fill="none" stroke="#fb7185" stroke-width="3.2" stroke-linecap="round"/>
+                                        </svg>
+                                        <span class="text-[10px] text-slate-400 font-semibold">Viết ngoáy / mảnh</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-xs text-slate-600 bg-purple-50 rounded-xl p-2.5 border border-purple-200 font-semibold text-center">
+                                <i class="fa-solid fa-eye text-purple-600 mr-1"></i> Mắt người liếc qua 0,2 giây đã nhận ra ngay cả 6 chữ đều là số <strong>5</strong>!
+                            </div>
+                        </div>
+
+                        <!-- Bên phải: So sánh Lập trình IF...THEN vs Cách học của bộ não -->
+                        <div class="lg:col-span-6 flex flex-col justify-between gap-3">
+                            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                                <div class="text-xs font-extrabold uppercase text-rose-600">Thử thách tư duy</div>
+                                <h3 class="text-base sm:text-lg font-black text-slate-900">
+                                    Nếu dùng lập trình quy tắc cứng <code class="bg-slate-100 px-1.5 py-0.5 rounded text-rose-700">IF...THEN</code>, ta có viết hết được hàng triệu kiểu viết số 5 không?
+                                </h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                    <button onclick="showS3Mode('if')" id="s3-btn-if" class="p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 bg-slate-50 text-left transition">
+                                        <div class="font-black text-rose-700 mb-1"><i class="fa-solid fa-code mr-1"></i> Cách 1: Quy tắc IF...THEN</div>
+                                        <div class="text-slate-600">Cố viết điều kiện từng điểm ảnh (pixel) một...</div>
+                                    </button>
+                                    <button onclick="showS3Mode('brain')" id="s3-btn-brain" class="p-3 rounded-xl border-2 border-purple-400 bg-purple-50 text-left transition">
+                                        <div class="font-black text-purple-800 mb-1"><i class="fa-solid fa-brain mr-1"></i> Cách 2: Học giống bộ não</div>
+                                        <div class="text-slate-700">Cho xem hàng nghìn ví dụ và tự rút nét đặc trưng chung!</div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="s3-compare-box" class="bg-slate-900 text-white rounded-2xl p-4 shadow-lg text-xs sm:text-sm leading-relaxed">
+                                <strong class="text-amber-300 block mb-1"><i class="fa-solid fa-lightbulb mr-1"></i> Gợi mở dẫn vào Bài 9:</strong>
+                                Bộ não con người không cần học thuộc “công thức tọa độ” của số 5 — ta chỉ cần <strong>nhìn nhiều ví dụ</strong> và tự ghi nhớ các <strong>nét đặc trưng chung</strong> (nét ngang trên + nét thẳng xuống + vòng cong dưới). Đó chính là nguồn cảm hứng để các nhà khoa học tạo ra <strong>Mạng nơ-ron nhân tạo (ANN)</strong>!
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 4: CẤU TRÚC 3 LỚP CỦA MẠNG NƠ-RON (ANN)     -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-7 justify-between bg-slate-50" data-slide="4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-3 py-1 rounded-full">Kiến thức cốt lõi • Cấu trúc 3 lớp kinh điển</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Cấu trúc cơ bản của Mạng nơ-ron nhân tạo (ANN)</h2>
+                        </div>
+                        <button onclick="stepAnnSignal()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs sm:text-sm font-extrabold shadow transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-bolt"></i> Mô phỏng tín hiệu lan truyền
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-stretch">
+                        <!-- Sơ đồ SVG Mạng nơ-ron 3 lớp kinh điển (Input 3 -> Hidden 4 -> Output 2) -->
+                        <div class="lg:col-span-7 bg-slate-900 rounded-2xl p-3.5 shadow-lg border-2 border-purple-500/40 flex flex-col justify-between">
+                            <svg id="ann-svg" viewBox="0 0 540 270" class="w-full h-auto select-none">
+                                <!-- Nhãn 3 lớp -->
+                                <text x="85" y="24" text-anchor="middle" font-size="11.5" font-weight="800" fill="#38bdf8">1. LỚP ĐẦU VÀO</text>
+                                <text x="85" y="38" text-anchor="middle" font-size="9.5" fill="#94a3b8">(Input Layer)</text>
+
+                                <text x="270" y="24" text-anchor="middle" font-size="11.5" font-weight="800" fill="#e879f9">2. CÁC LỚP ẨN</text>
+                                <text x="270" y="38" text-anchor="middle" font-size="9.5" fill="#94a3b8">(Hidden Layers + Trọng số)</text>
+
+                                <text x="455" y="24" text-anchor="middle" font-size="11.5" font-weight="800" fill="#34d399">3. LỚP ĐẦU RA</text>
+                                <text x="455" y="38" text-anchor="middle" font-size="9.5" fill="#94a3b8">(Output Layer)</text>
+
+                                <!-- Cạnh kết nối Input (3) -> Hidden (4) -->
+                                <g id="edges-1" stroke="#64748b" stroke-width="1.4" opacity="0.45">
+                                    <line x1="85" y1="85" x2="270" y2="68"/><line x1="85" y1="85" x2="270" y2="120"/><line x1="85" y1="85" x2="270" y2="172"/><line x1="85" y1="85" x2="270" y2="224"/>
+                                    <line x1="85" y1="145" x2="270" y2="68"/><line x1="85" y1="145" x2="270" y2="120"/><line x1="85" y1="145" x2="270" y2="172"/><line x1="85" y1="145" x2="270" y2="224"/>
+                                    <line x1="85" y1="205" x2="270" y2="68"/><line x1="85" y1="205" x2="270" y2="120"/><line x1="85" y1="205" x2="270" y2="172"/><line x1="85" y1="205" x2="270" y2="224"/>
+                                </g>
+
+                                <!-- Cạnh kết nối Hidden (4) -> Output (2) -->
+                                <g id="edges-2" stroke="#64748b" stroke-width="1.4" opacity="0.45">
+                                    <line x1="270" y1="68" x2="455" y2="108"/><line x1="270" y1="68" x2="455" y2="188"/>
+                                    <line x1="270" y1="120" x2="455" y2="108"/><line x1="270" y1="120" x2="455" y2="188"/>
+                                    <line x1="270" y1="172" x2="455" y2="108"/><line x1="270" y1="172" x2="455" y2="188"/>
+                                    <line x1="270" y1="224" x2="455" y2="108"/><line x1="270" y1="224" x2="455" y2="188"/>
+                                </g>
+
+                                <!-- Nút Lớp 1: Input (3 nút) -->
+                                <g id="layer-in">
+                                    <circle cx="85" cy="85" r="20" fill="#0284c7" stroke="#bae6fd" stroke-width="2.5"/>
+                                    <text x="85" y="89" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">Tai nhọn</text>
+                                    <circle cx="85" cy="145" r="20" fill="#0284c7" stroke="#bae6fd" stroke-width="2.5"/>
+                                    <text x="85" y="149" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">Râu dài</text>
+                                    <circle cx="85" cy="205" r="20" fill="#0284c7" stroke="#bae6fd" stroke-width="2.5"/>
+                                    <text x="85" y="209" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">Mắt tròn</text>
+                                </g>
+
+                                <!-- Nút Lớp 2: Hidden (4 nút) -->
+                                <g id="layer-hid">
+                                    <circle cx="270" cy="68" r="18" fill="#9333ea" stroke="#f5d0fe" stroke-width="2.5"/>
+                                    <text x="270" y="72" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">H1</text>
+                                    <circle cx="270" cy="120" r="18" fill="#9333ea" stroke="#f5d0fe" stroke-width="2.5"/>
+                                    <text x="270" y="124" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">H2</text>
+                                    <circle cx="270" cy="172" r="18" fill="#9333ea" stroke="#f5d0fe" stroke-width="2.5"/>
+                                    <text x="270" y="176" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">H3</text>
+                                    <circle cx="270" cy="224" r="18" fill="#9333ea" stroke="#f5d0fe" stroke-width="2.5"/>
+                                    <text x="270" y="228" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">H4</text>
+                                </g>
+
+                                <!-- Nút Lớp 3: Output (2 nút) -->
+                                <g id="layer-out">
+                                    <rect x="408" y="88" width="114" height="40" rx="20" fill="#059669" stroke="#a7f3d0" stroke-width="2.5"/>
+                                    <text x="465" y="106" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">Con Mèo</text>
+                                    <text x="465" y="121" text-anchor="middle" font-size="11" font-weight="900" fill="#fef08a">96%</text>
+
+                                    <rect x="408" y="168" width="114" height="40" rx="20" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                    <text x="465" y="186" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e2e8f0">Con Chó</text>
+                                    <text x="465" y="201" text-anchor="middle" font-size="10.5" font-weight="700" fill="#94a3b8">4%</text>
+                                </g>
+                            </svg>
+
+                            <div id="ann-step-msg" class="mt-2 bg-white/10 rounded-xl px-3.5 py-2 text-xs text-amber-200 font-semibold text-center">
+                                Nhấn <strong>“Mô phỏng tín hiệu lan truyền”</strong> để xem dữ liệu đi qua từng lớp từ trái sang phải!
+                            </div>
+                        </div>
+
+                        <!-- Cột phải: Giải thích 3 lớp -->
+                        <div class="lg:col-span-5 flex flex-col justify-between gap-2.5 text-xs sm:text-sm">
+                            <div id="ann-card-1" class="ann-card bg-white rounded-2xl border-2 border-sky-300 p-3.5 shadow-sm transition">
+                                <div class="text-[11px] font-black text-sky-700 uppercase">1. Lớp đầu vào (Input Layer)</div>
+                                <p class="text-slate-700 mt-0.5">Tiếp nhận dữ liệu thô ban đầu: <strong>điểm ảnh (pixel), sóng âm, từ ngữ, chỉ số đo</strong> và chuyển thành con số.</p>
+                            </div>
+                            <div id="ann-card-2" class="ann-card bg-white rounded-2xl border-2 border-purple-400 p-3.5 shadow-sm transition">
+                                <div class="text-[11px] font-black text-purple-700 uppercase">2. Các lớp ẩn (Hidden Layers)</div>
+                                <p class="text-slate-700 mt-0.5">Các “nút nơ-ron” kết nối nhau bằng <strong>trọng số</strong>, tính toán và rút trích đặc trưng từ đơn giản đến phức tạp.</p>
+                            </div>
+                            <div id="ann-card-3" class="ann-card bg-white rounded-2xl border-2 border-emerald-400 p-3.5 shadow-sm transition">
+                                <div class="text-[11px] font-black text-emerald-700 uppercase">3. Lớp đầu ra (Output Layer)</div>
+                                <p class="text-slate-700 mt-0.5">Đưa ra kết quả dự đoán hoặc nhận dạng kèm tỉ lệ xác suất (VD: <strong>96% Con Mèo – 4% Con Chó</strong>).</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 5: TRỌNG SỐ & CÁCH MẠNG HỌC (MÔ PHỎNG)      -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-7 justify-between bg-slate-50" data-slide="5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">Ví dụ vui cực dễ hiểu • Nguyên lí hoạt động</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Hiểu trực quan về “Trọng số” và “Cách mạng học”</h2>
+                        </div>
+                        <button onclick="setPicnicPreset()" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-sm transition">
+                            <i class="fa-solid fa-calculator mr-1"></i> Tình huống tính nhẩm (5 + 0 - 4 = 1)
+                        </button>
+                    </div>
+
+                    <!-- MÔ PHỎNG 1 NƠ-RON QUYẾT ĐỊNH "CÓ ĐI DÃ NGOẠI KHÔNG?" -->
+                    <div class="bg-white rounded-2xl border-2 border-purple-300 p-4 shadow-sm mb-3.5">
+                        <div class="text-xs font-black uppercase text-purple-700 mb-3 flex flex-wrap justify-between gap-2">
+                            <span><i class="fa-solid fa-sliders mr-1"></i> Nhấn bật/tắt 3 yếu tố đầu vào để xem Nơ-ron tự tính điểm &amp; ra quyết định (Ngưỡng ĐI: ≥ 3 điểm):</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                            <!-- 3 Đầu vào có thể bấm Có (1) / Không (0) -->
+                            <div class="lg:col-span-5 space-y-2.5 text-xs">
+                                <button onclick="togglePicnic(1)" id="pic-btn-1" class="w-full p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-center justify-between transition">
+                                    <div class="text-left">
+                                        <div class="font-extrabold text-slate-900">1. Trời nắng đẹp <span class="text-emerald-700">(Trọng số +5)</span></div>
+                                        <div class="text-[11px] text-slate-600">Yếu tố quan trọng nhất</div>
+                                    </div>
+                                    <span id="pic-val-1" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-black">CÓ (1)</span>
+                                </button>
+
+                                <button onclick="togglePicnic(2)" id="pic-btn-2" class="w-full p-3 rounded-xl border-2 border-slate-300 bg-slate-100 flex items-center justify-between transition">
+                                    <div class="text-left">
+                                        <div class="font-extrabold text-slate-900">2. Bạn thân đi cùng <span class="text-blue-700">(Trọng số +3)</span></div>
+                                        <div class="text-[11px] text-slate-600">Tăng hứng thú đi chơi</div>
+                                    </div>
+                                    <span id="pic-val-2" class="px-2.5 py-1 rounded-lg bg-slate-500 text-white font-black">KHÔNG (0)</span>
+                                </button>
+
+                                <button onclick="togglePicnic(3)" id="pic-btn-3" class="w-full p-3 rounded-xl border-2 border-rose-500 bg-rose-50 flex items-center justify-between transition">
+                                    <div class="text-left">
+                                        <div class="font-extrabold text-slate-900">3. Còn nhiều bài tập <span class="text-rose-700">(Trọng số -4)</span></div>
+                                        <div class="text-[11px] text-slate-600">Yếu tố cản trở (trọng số âm)</div>
+                                    </div>
+                                    <span id="pic-val-3" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-black">CÓ (1)</span>
+                                </button>
+                            </div>
+
+                            <!-- Nút tính tổng (Neuron) -->
+                            <div class="lg:col-span-4 flex flex-col items-center justify-center bg-slate-900 text-white rounded-2xl p-4 shadow-md text-center">
+                                <div class="text-[10.5px] font-bold uppercase text-purple-300 mb-1">Nút Nơ-ron (Tính tổng trọng số)</div>
+                                <div id="pic-formula" class="font-mono text-xs sm:text-sm text-amber-300 bg-white/10 px-3 py-1.5 rounded-lg mb-2">
+                                    (1×5) + (0×3) + (1×-4)
+                                </div>
+                                <div class="text-3xl font-black text-white" id="pic-sum">= 1 điểm</div>
+                                <div class="text-[11px] text-slate-400 mt-1">So với Ngưỡng kích hoạt: <strong>≥ 3 điểm</strong></div>
+                            </div>
+
+                            <!-- Đầu ra Quyết định -->
+                            <div id="pic-output-box" class="lg:col-span-3 rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 text-center flex flex-col items-center justify-center h-full transition">
+                                <div id="pic-out-ico" class="text-4xl mb-1.5">🏠</div>
+                                <div class="text-[11px] font-bold uppercase text-slate-500">Quyết định đầu ra</div>
+                                <div id="pic-out-txt" class="text-lg font-black text-rose-700 mt-0.5">Ở NHÀ LÀM BÀI!</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mạng 'học' như thế nào? -->
+                    <div class="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white rounded-2xl p-4 shadow-lg">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 text-xs sm:text-sm">
+                            <span class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black shrink-0"><i class="fa-solid fa-dumbbell mr-1"></i> MẠNG “HỌC” RA SAO?</span>
+                            <p class="leading-relaxed">
+                                Cho mạng xem <strong>hàng nghìn ví dụ có đáp án mẫu</strong> → Nếu mạng đoán sai → Thuật toán <strong>tự động điều chỉnh lại các con số trọng số</strong> (+5, +3, -4...) từng chút một qua nhiều vòng lặp để lần sau đoán chính xác hơn — quá trình đó gọi là <strong>Huấn luyện (Training)</strong>!
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 6: TỪ MẠNG NƠ-RON ĐẾN HỌC SÂU (DEEP LEARNING)-->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 justify-between bg-slate-50" data-slide="6">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-700 bg-cyan-100 px-3 py-1 rounded-full">Kiến thức cốt lõi • Deep Learning</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-2">Từ Mạng nơ-ron đến Học sâu (Deep Learning)</h2>
+                        <p class="text-xs sm:text-sm text-slate-700 bg-white border border-cyan-200 rounded-xl p-3 mb-4">
+                            <strong>Học sâu (Deep Learning):</strong> Là mạng nơ-ron nhân tạo có <strong>RẤT NHIỀU lớp ẩn xếp chồng lên nhau</strong> (từ hàng chục đến hàng trăm lớp) — mỗi lớp học đặc trưng ngày càng tinh vi hơn!
+                        </p>
+
+                        <!-- Sơ đồ 4 bước trực quan nhận diện khuôn mặt qua từng lớp -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+                            <div onclick="selectDlLayer(1, this)" class="dl-card cursor-pointer bg-white rounded-2xl border-2 border-sky-400 p-3.5 shadow-sm transition text-center">
+                                <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-3xl mb-2">
+                                    <i class="fa-solid fa-image"></i>
+                                </div>
+                                <div class="text-[11px] font-black text-sky-700 uppercase">Đầu vào</div>
+                                <h3 class="font-extrabold text-slate-900 text-sm">Ảnh gốc (Pixels)</h3>
+                                <p class="text-[11px] text-slate-600 mt-1">Hàng triệu điểm ảnh màu RGB từ camera.</p>
+                            </div>
+
+                            <div onclick="selectDlLayer(2, this)" class="dl-card cursor-pointer bg-white rounded-2xl border-2 border-slate-200 hover:border-purple-400 p-3.5 shadow-sm transition text-center">
+                                <div class="w-16 h-16 mx-auto rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-3xl mb-2">
+                                    <i class="fa-solid fa-border-none"></i>
+                                </div>
+                                <div class="text-[11px] font-black text-purple-700 uppercase">Lớp ẩn 1</div>
+                                <h3 class="font-extrabold text-slate-900 text-sm">Nét cạnh &amp; Sáng tối</h3>
+                                <p class="text-[11px] text-slate-600 mt-1">Phát hiện đường thẳng, đường cong, vùng sáng – tối.</p>
+                            </div>
+
+                            <div onclick="selectDlLayer(3, this)" class="dl-card cursor-pointer bg-white rounded-2xl border-2 border-slate-200 hover:border-fuchsia-400 p-3.5 shadow-sm transition text-center">
+                                <div class="w-16 h-16 mx-auto rounded-2xl bg-fuchsia-100 text-fuchsia-700 flex items-center justify-center text-3xl mb-2">
+                                    <i class="fa-regular fa-face-smile"></i>
+                                </div>
+                                <div class="text-[11px] font-black text-fuchsia-700 uppercase">Lớp ẩn 2</div>
+                                <h3 class="font-extrabold text-slate-900 text-sm">Mắt, Mũi, Miệng</h3>
+                                <p class="text-[11px] text-slate-600 mt-1">Ghép các nét cạnh nhỏ thành bộ phận gương mặt.</p>
+                            </div>
+
+                            <div onclick="selectDlLayer(4, this)" class="dl-card cursor-pointer bg-white rounded-2xl border-2 border-slate-200 hover:border-emerald-400 p-3.5 shadow-sm transition text-center">
+                                <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl mb-2">
+                                    <i class="fa-solid fa-user-check"></i>
+                                </div>
+                                <div class="text-[11px] font-black text-emerald-700 uppercase">Lớp đầu ra</div>
+                                <h3 class="font-extrabold text-slate-900 text-sm">Khuôn mặt hoàn chỉnh</h3>
+                                <p class="text-[11px] text-slate-600 mt-1">Nhận diện chính xác danh tính chủ nhân (99%).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Điểm mạnh & Điều kiện của Học sâu -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm">
+                        <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5 text-emerald-950">
+                            <div class="font-black text-emerald-800 mb-1"><i class="fa-solid fa-rocket mr-1"></i> Điểm mạnh vượt trội (Động cơ AI hiện đại):</div>
+                            Cực mạnh với dữ liệu phi cấu trúc: <strong>hình ảnh, âm thanh, ngôn ngữ tự nhiên</strong> — đứng sau bước nhảy vọt của <strong>ChatGPT, Gemini, FaceID và xe tự lái</strong>.
+                        </div>
+                        <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 text-amber-950">
+                            <div class="font-black text-amber-900 mb-1"><i class="fa-solid fa-server mr-1"></i> Điều kiện cần để huấn luyện:</div>
+                            Đòi hỏi <strong>kho dữ liệu huấn luyện khổng lồ</strong> và <strong>máy tính/chip GPU rất mạnh</strong> (tiêu thụ nhiều năng lượng — liên hệ Tính bền vững Tiết 3!).
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 7: ỨNG DỤNG ANN (NHÓM 1 & 2) – ẢNH & ÂM     -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 justify-between bg-slate-50" data-slide="7">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-3 py-1 rounded-full">Ứng dụng thực tiễn (Phần 1/2) • YCCĐ 11.C5.1</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-4">Ứng dụng Mạng nơ-ron: Hình ảnh &amp; Âm thanh</h2>
+
+                        <!-- Chia 2 cột lớn có đồ họa minh họa -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
+                            <!-- Cột 1: Hình ảnh & Video -->
+                            <div class="bg-white rounded-2xl border-2 border-violet-300 overflow-hidden shadow-sm flex flex-col justify-between">
+                                <div class="bg-violet-700 text-white px-4 py-3 flex items-center justify-between">
+                                    <span class="font-black text-base"><i class="fa-solid fa-eye mr-1.5"></i> 1. Nhận dạng Hình ảnh &amp; Video</span>
+                                    <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full font-bold">CNN / Vision</span>
+                                </div>
+                                <div class="p-4 space-y-3">
+                                    <!-- Minh họa phim X-quang có khoanh vùng AI -->
+                                    <div class="bg-slate-900 rounded-xl p-3 flex items-center gap-3 text-white">
+                                        <div class="w-16 h-16 rounded-lg bg-slate-800 border border-slate-600 relative flex items-center justify-center shrink-0">
+                                            <i class="fa-solid fa-lungs text-2xl text-slate-400"></i>
+                                            <div class="absolute top-3 right-3 w-5 h-5 rounded border-2 border-rose-500 animate-pulse"></div>
+                                        </div>
+                                        <div class="text-xs">
+                                            <div class="font-extrabold text-rose-300">Phim X-quang / MRI + AI</div>
+                                            <div class="text-slate-300 mt-0.5">Mạng nơ-ron khoanh vùng khối u nghi ngờ hỗ trợ bác sĩ sàng lọc sớm!</div>
+                                        </div>
+                                    </div>
+                                    <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                                        <li><i class="fa-solid fa-check text-violet-600 mr-1.5"></i><strong>Đọc chữ viết tay</strong> (chuyển ảnh bài ghi thành văn bản số).</li>
+                                        <li><i class="fa-solid fa-check text-violet-600 mr-1.5"></i><strong>Nhận diện khuôn mặt</strong> (mở khóa FaceID, điểm danh).</li>
+                                        <li><i class="fa-solid fa-check text-violet-600 mr-1.5"></i><strong>Phát hiện biển báo giao thông</strong> trên xe hỗ trợ lái ADAS.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Cột 2: Giọng nói & Âm thanh -->
+                            <div class="bg-white rounded-2xl border-2 border-sky-300 overflow-hidden shadow-sm flex flex-col justify-between">
+                                <div class="bg-sky-700 text-white px-4 py-3 flex items-center justify-between">
+                                    <span class="font-black text-base"><i class="fa-solid fa-waveform-lines fa-solid fa-microphone-lines mr-1.5"></i> 2. Nhận dạng Giọng nói &amp; Âm thanh</span>
+                                    <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full font-bold">Speech AI</span>
+                                </div>
+                                <div class="p-4 space-y-3">
+                                    <!-- Minh họa Sóng âm chuyển thành văn bản -->
+                                    <div class="bg-slate-900 rounded-xl p-3 flex items-center gap-3 text-white">
+                                        <div class="w-16 h-16 rounded-lg bg-sky-950 border border-sky-500/40 flex items-center justify-center gap-1 shrink-0">
+                                            <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>
+                                            <span class="w-1.5 h-9 bg-cyan-300 rounded-full"></span>
+                                            <span class="w-1.5 h-6 bg-sky-400 rounded-full"></span>
+                                            <span class="w-1.5 h-10 bg-amber-300 rounded-full"></span>
+                                            <span class="w-1.5 h-5 bg-sky-400 rounded-full"></span>
+                                        </div>
+                                        <div class="text-xs">
+                                            <div class="font-extrabold text-sky-300">Voice-to-Text (Chuyển lời nói → Chữ)</div>
+                                            <div class="text-slate-300 mt-0.5">“Bật đèn phòng học” → Mạng nơ-ron hiểu lệnh ngay trong tích tắc!</div>
+                                        </div>
+                                    </div>
+                                    <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                                        <li><i class="fa-solid fa-check text-sky-600 mr-1.5"></i><strong>Chuyển giọng nói thành văn bản</strong> &amp; tạo phụ đề tự động.</li>
+                                        <li><i class="fa-solid fa-check text-sky-600 mr-1.5"></i><strong>Trợ lí ảo nghe lệnh</strong> (Siri, Google Assistant), sửa phát âm.</li>
+                                        <li><i class="fa-solid fa-check text-sky-600 mr-1.5"></i><strong>Nhận diện tên bài hát</strong> (Shazam) &amp; <strong>lọc tạp âm</strong> cuộc gọi.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Câu hỏi tương tác gắn với điện thoại HS (khớp Speaker Notes) -->
+                    <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-950">
+                        <span><strong><i class="fa-solid fa-mobile-screen text-amber-600 mr-1.5"></i> Hỏi nhanh cả lớp:</strong> Các em còn thấy ứng dụng hình ảnh / âm thanh nào khác dùng mạng nơ-ron ngay trên điện thoại của mình không?</span>
+                        <button onclick="toggleReveal('s7-more-apps')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Gợi ý thêm</button>
+                    </div>
+                    <div id="s7-more-apps" class="hidden mt-2 bg-white border border-amber-300 rounded-xl px-4 py-2 text-xs text-slate-700 font-semibold">
+                        VD ngay trên smartphone: Chụp ảnh xóa phông chân dung (Portrait), tìm kiếm đồ vật/giải toán bằng Google Lens, tách giọng hát khỏi nhạc nền, lọc tiếng gió khi học trực tuyến!
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 8: ỨNG DỤNG ANN (NHÓM 3 & 4) – NGÔN NGỮ & DỰ BÁO -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 justify-between bg-slate-50" data-slide="8">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">Ứng dụng thực tiễn (Phần 2/2) • YCCĐ 11.C5.1</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-4">Ứng dụng Mạng nơ-ron: Ngôn ngữ &amp; Dự báo / Gợi ý</h2>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
+                            <!-- Thẻ 3: Xử lí Ngôn ngữ & AI tạo sinh -->
+                            <div class="bg-white rounded-2xl border-2 border-emerald-400 overflow-hidden shadow-sm flex flex-col justify-between">
+                                <div class="bg-emerald-700 text-white px-4 py-3 flex items-center justify-between">
+                                    <span class="font-black text-base"><i class="fa-solid fa-language mr-1.5"></i> 3. Xử lí Ngôn ngữ &amp; AI tạo sinh</span>
+                                    <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full font-bold">Transformer / LLM</span>
+                                </div>
+                                <div class="p-4 space-y-2.5 text-xs sm:text-sm text-slate-700">
+                                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
+                                        <i class="fa-solid fa-earth-asia text-2xl text-emerald-600 shrink-0"></i>
+                                        <div><strong>Dịch máy đa ngôn ngữ tự nhiên:</strong> Google Dịch, DeepL hiểu đúng ngữ cảnh cả đoạn văn thay vì dịch từng từ rời rạc.</div>
+                                    </div>
+                                    <ul class="space-y-1.5">
+                                        <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i><strong>Chatbot hỏi đáp thông minh</strong> (Gemini, ChatGPT) dựa trên mạng nơ-ron Transformer.</li>
+                                        <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i><strong>Tóm tắt tài liệu dài</strong>, kiểm tra ngữ pháp và tạo sinh nội dung học tập.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Thẻ 4: Dự báo & Hệ thống gợi ý -->
+                            <div class="bg-white rounded-2xl border-2 border-amber-400 overflow-hidden shadow-sm flex flex-col justify-between">
+                                <div class="bg-amber-600 text-white px-4 py-3 flex items-center justify-between">
+                                    <span class="font-black text-base"><i class="fa-solid fa-chart-line mr-1.5"></i> 4. Dự báo &amp; Hệ thống gợi ý</span>
+                                    <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full font-bold">Prediction AI</span>
+                                </div>
+                                <div class="p-4 space-y-2.5 text-xs sm:text-sm text-slate-700">
+                                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3">
+                                        <i class="fa-solid fa-shield-halved text-2xl text-amber-600 shrink-0"></i>
+                                        <div><strong>Phát hiện gian lận ngân hàng:</strong> Nhận ra giao dịch thẻ bất thường chỉ trong mili-giây và tự động cảnh báo khóa thẻ!</div>
+                                    </div>
+                                    <ul class="space-y-1.5">
+                                        <li><i class="fa-solid fa-check text-amber-600 mr-1.5"></i><strong>Dự báo thời tiết, bão lũ</strong> chính xác hơn từ dữ liệu khí tượng toàn cầu.</li>
+                                        <li><i class="fa-solid fa-check text-amber-600 mr-1.5"></i><strong>Hệ thống gợi ý nội dung</strong>: đề xuất video YouTube, nhạc Spotify, sách/sản phẩm phù hợp sở thích.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chốt lại toàn cảnh 4 nhóm -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+                        <div class="text-xs sm:text-sm font-semibold">
+                            <i class="fa-solid fa-network-wired text-fuchsia-400 mr-2"></i> <strong>Chốt lại:</strong> Hầu hết các ứng dụng AI thông minh và phức tạp quanh ta (ảnh, âm thanh, ngôn ngữ, dự báo) đều có “bóng dáng” của <strong>mạng nơ-ron nhân tạo</strong>!
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 9: LUYỆN TẬP NHÓM – KHẢO SÁT 4 LĨNH VỰC (8P)-->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-7 justify-between bg-slate-50" data-slide="9">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-3 py-1 rounded-full">Luyện tập nhóm • Thời gian: 8 phút</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Khảo sát ứng dụng Mạng nơ-ron theo 4 lĩnh vực</h2>
+                        </div>
+                        <!-- Đồng hồ đếm ngược 8 phút -->
+                        <div class="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-2xl shadow-lg">
+                            <i class="fa-solid fa-hourglass-half text-amber-400"></i>
+                            <span id="timer-s9" class="font-mono font-black text-xl text-amber-300 w-16 text-center">08:00</span>
+                            <button onclick="toggleTimer('s9', 480)" id="btn-timer-s9" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Bắt đầu</button>
+                            <button onclick="resetTimer('s9', 480)" class="p-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs" title="Đặt lại 08:00"><i class="fa-solid fa-rotate-left"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Phân công 4 nhóm -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+                        <div onclick="highlightGroupDomain(1, this)" class="dom-card cursor-pointer bg-violet-50 border-2 border-violet-300 rounded-2xl p-3 transition">
+                            <div class="font-black text-violet-900 text-xs">NHÓM 1 • HÌNH ẢNH</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">FaceID, Google Lens, X-quang AI...</div>
+                        </div>
+                        <div onclick="highlightGroupDomain(2, this)" class="dom-card cursor-pointer bg-sky-50 border-2 border-sky-300 rounded-2xl p-3 transition">
+                            <div class="font-black text-sky-900 text-xs">NHÓM 2 • ÂM THANH</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">Voice-to-Text, Shazam, lọc ồn...</div>
+                        </div>
+                        <div onclick="highlightGroupDomain(3, this)" class="dom-card cursor-pointer bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 transition">
+                            <div class="font-black text-emerald-900 text-xs">NHÓM 3 • NGÔN NGỮ</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">Google Dịch, Gemini, soát lỗi...</div>
+                        </div>
+                        <div onclick="highlightGroupDomain(4, this)" class="dom-card cursor-pointer bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 transition">
+                            <div class="font-black text-amber-900 text-xs">NHÓM 4 • Y TẾ / DỰ BÁO</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">Cảnh báo gian lận, dự báo bão, ADAS...</div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng mẫu 4 cột chuẩn để các nhóm trình bày -->
+                    <div class="bg-white rounded-2xl border-2 border-slate-200 overflow-hidden shadow-sm flex-1 flex flex-col justify-between">
+                        <div class="bg-slate-900 text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-bold">Yêu cầu: Mỗi nhóm tìm <strong>2–3 ứng dụng cụ thể</strong> và hoàn thiện Bảng 4 cột sau:</span>
+                            <button onclick="toggleReveal('s9-sample-rows')" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold">Ẩn / Hiện dòng mẫu</button>
+                        </div>
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full text-xs border-collapse min-w-[620px]">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                                        <th class="p-2.5 text-left w-[22%] border-r border-slate-200">Tên ứng dụng</th>
+                                        <th class="p-2.5 text-left w-[24%] border-r border-slate-200">Dữ liệu đầu vào (Input)</th>
+                                        <th class="p-2.5 text-left w-[24%] border-r border-slate-200">Kết quả đầu ra (Output)</th>
+                                        <th class="p-2.5 text-left w-[30%]">Lợi ích thực tế</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="s9-sample-rows" class="divide-y divide-slate-200 text-slate-700">
+                                    <tr>
+                                        <td class="p-2.5 font-bold text-violet-900 border-r border-slate-200">Google Lens (Hình ảnh)</td>
+                                        <td class="p-2.5 border-r border-slate-200">Ảnh chụp loài hoa, đoạn văn nước ngoài hoặc bài tập.</td>
+                                        <td class="p-2.5 border-r border-slate-200">Tên loài cây, bản dịch trực tiếp trên ảnh hoặc gợi ý lời giải.</td>
+                                        <td class="p-2.5">Tra cứu tri thức tức thì bằng camera điện thoại.</td>
+                                    </tr>
+                                    <tr class="bg-slate-50">
+                                        <td class="p-2.5 font-bold text-sky-900 border-r border-slate-200">Phụ đề tự động YouTube (Âm thanh)</td>
+                                        <td class="p-2.5 border-r border-slate-200">Tín hiệu sóng âm giọng nói trong video bài giảng.</td>
+                                        <td class="p-2.5 border-r border-slate-200">Văn bản phụ đề chạy khớp thời gian thực.</td>
+                                        <td class="p-2.5">Hỗ trợ người khiếm thính &amp; học sinh học ngoại ngữ.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2.5 font-bold text-amber-900 border-r border-slate-200">Cảnh báo gian lận thẻ (Dự báo)</td>
+                                        <td class="p-2.5 border-r border-slate-200">Số tiền, địa điểm, thời gian &amp; lịch sử chi tiêu thẻ.</td>
+                                        <td class="p-2.5 border-r border-slate-200">Xác suất gian lận (%) &amp; tin nhắn xác nhận / tạm khóa thẻ.</td>
+                                        <td class="p-2.5">Bảo vệ tài sản người dùng ngân hàng 24/7.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+                            <span class="text-slate-600 font-semibold">Sau 8 phút, mời đại diện các nhóm báo cáo nhanh &amp; lớp nhận xét bổ sung!</span>
+                            <button onclick="openWorksheetModal('group', false)" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">
+                                <i class="fa-solid fa-print mr-1"></i> Mở Phiếu Nhóm (A4)
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 10: ĐÁNH GIÁ CÁ NHÂN (PHIẾU 11.6.2) & KẾT   -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 justify-between bg-gradient-to-br from-slate-50 via-purple-50/40 to-slate-100" data-slide="10">
+                    <!-- Câu ghi nhớ chốt bài -->
+                    <div class="bg-gradient-to-r from-slate-900 via-purple-950 to-indigo-950 text-white rounded-2xl p-5 shadow-xl text-center">
+                        <div class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Ghi nhớ cốt lõi Tiết 9 – Mạng nơ-ron nhân tạo (ANN)</div>
+                        <p class="text-base sm:text-xl font-black text-white leading-snug mb-3">
+                            “Mạng nơ-ron học từ dữ liệu bằng cách <span class="text-amber-300">điều chỉnh trọng số qua nhiều lớp</span><br class="hidden sm:inline"> → Cực mạnh cho <span class="text-fuchsia-300">Hình ảnh, Âm thanh, Ngôn ngữ và Dự báo</span>.”
+                        </p>
+                        <div class="inline-flex flex-wrap justify-center gap-2 text-xs font-bold">
+                            <span class="px-3 py-1 rounded-full bg-sky-500/25 border border-sky-400/40">Lớp đầu vào</span>
+                            <span class="text-amber-300">→</span>
+                            <span class="px-3 py-1 rounded-full bg-purple-500/25 border border-purple-400/40">Các lớp ẩn (Trọng số)</span>
+                            <span class="text-amber-300">→</span>
+                            <span class="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/40">Lớp đầu ra</span>
+                        </div>
+                    </div>
+
+                    <!-- Hai nhiệm vụ cuối tiết -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 my-4 flex-1">
+                        <!-- Phiếu cá nhân 11.6.2 (6 phút) -->
+                        <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-emerald-400 p-5 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+                                        Đánh giá cá nhân • 6 phút
+                                    </span>
+                                    <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-xl">
+                                        <span id="timer-s10" class="font-mono font-extrabold text-sm text-slate-900">06:00</span>
+                                        <button onclick="toggleTimer('s10', 360)" id="btn-timer-s10" class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Chạy</button>
+                                        <button onclick="resetTimer('s10', 360)" class="p-1 text-slate-500 hover:text-slate-800 text-xs"><i class="fa-solid fa-rotate-left"></i></button>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg sm:text-xl font-black text-slate-900 mb-2">Phiếu học tập 11.6.2 – Ứng dụng Mạng nơ-ron nhân tạo</h3>
+                                <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5">
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i>Hoàn thành bảng <strong>04 ứng dụng tiêu biểu</strong> của mạng nơ-ron nhân tạo tương ứng 4 lĩnh vực (kèm Đầu vào – Đầu ra – Lợi ích).</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i>Trả lời ngắn gọn câu hỏi hiểu trực quan về <strong>3 lớp ANN</strong> &amp; <strong>Học sâu (Deep Learning)</strong>.</li>
+                                    <li><i class="fa-solid fa-award text-amber-500 mr-1.5"></i>Thu Phiếu 11.6.2 làm minh chứng tối thiểu cho <strong>YCCĐ 11.C5.1</strong>.</li>
+                                </ul>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                                <button onclick="openWorksheetModal('p1162', false)" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-print"></i> Mở &amp; In Phiếu 11.6.2 (Khổ A4)
+                                </button>
+                                <button onclick="openWorksheetModal('p1162', true)" class="py-2.5 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm transition">
+                                    <i class="fa-regular fa-eye mr-1"></i> Bản điền mẫu
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Chuẩn bị Tiết 10 -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-3 py-1 rounded-full">
+                                    Nhiệm vụ chuẩn bị Tiết 10
+                                </span>
+                                <h3 class="text-lg font-extrabold text-slate-900 mt-2.5 mb-2">Thuật toán Phân cụm &amp; Phân lớp</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 mb-3">
+                                    Tiết sau ta học hai nhóm thuật toán kinh điển trong Học máy! Về nhà các em tìm hiểu trước 2 ví dụ rất quen thuộc:
+                                </p>
+                                <div class="space-y-2 text-xs sm:text-sm">
+                                    <div class="p-2.5 rounded-xl bg-blue-50 text-blue-900 flex items-center gap-2.5">
+                                        <i class="fa-solid fa-envelope-open-text text-blue-600"></i>
+                                        <span><strong>Hệ thống lọc thư rác (Email Spam):</strong> Máy phân loại thư vào 2 nhãn định sẵn.</span>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-amber-50 text-amber-900 flex items-center gap-2.5">
+                                        <i class="fa-solid fa-users-viewfinder text-amber-600"></i>
+                                        <span><strong>Hệ thống phân nhóm khách hàng:</strong> Máy tự gom những người có thói quen giống nhau!</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-right text-xs font-extrabold text-purple-700">
+                                Cảm ơn lớp — Hẹn gặp các em ở Tiết 10!
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- THANH TIẾN ĐỘ SLIDE PHÍA DƯỚI KHUNG SLIDE -->
+                <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+                    <button onclick="prevSlide()" id="btn-prev" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-chevron-left"></i> <span class="hidden sm:inline">Slide trước</span>
+                    </button>
+
+                    <div class="flex items-center gap-2 flex-1 max-w-md">
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="h-full bg-gradient-to-r from-purple-600 to-fuchsia-600 rounded-full transition-all duration-300" style="width: 10%;"></div>
+                        </div>
+                        <span id="slide-counter" class="text-xs sm:text-sm font-extrabold text-slate-700 tabular-nums shrink-0">1 / 10</span>
+                    </div>
+
+                    <button onclick="nextSlide()" id="btn-next" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+                        <span class="hidden sm:inline">Slide tiếp</span> <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- KHUNG LỜI DẪN GIÁO VIÊN (10 ĐOẠN KHỚP TỪNG SLIDE TIẾT 9)        -->
+            <!-- =============================================================== -->
+            <div id="speaker-notes-panel" class="w-full max-w-6xl mt-3 bg-slate-900 border border-amber-500/40 rounded-2xl p-4 shadow-xl transition-all">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">LỜI DẪN GIÁO VIÊN</span>
+                        <span id="notes-slide-title" class="text-xs sm:text-sm font-bold text-amber-200">Slide 1: Trang bìa</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="changeNotesFont(-1)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300" title="Thu nhỏ chữ">A-</button>
+                        <button onclick="changeNotesFont(1)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300" title="Phóng to chữ">A+</button>
+                        <button onclick="copyCurrentNote()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i> Chép lời dẫn
+                        </button>
+                        <button onclick="toggleNotes()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-400 hover:text-white" title="Ẩn khung lời dẫn">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="notes-content" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
+            </div>
+        </main>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL BỘ PHIẾU HỌC TẬP TIẾT 9 CHUẨN KHỔ A4 ĐỂ IN                    -->
+    <!-- =================================================================== -->
+    <div id="worksheet-modal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex-col">
+        <!-- Thanh công cụ phía trên Modal (Ẩn khi in) -->
+        <div id="worksheet-toolbar" class="no-print bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-white">
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="closeWorksheetModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại Slide
+                </button>
+                <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+                    <button onclick="switchWorksheetType('p1162')" id="tab-ws-p1162" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold transition">
+                        Phiếu 11.6.2 (Cá nhân – A4)
+                    </button>
+                    <button onclick="switchWorksheetType('group')" id="tab-ws-group" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white text-xs font-bold transition">
+                        Phiếu Nhóm (Khảo sát lĩnh vực)
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="setWorksheetMode(false)" id="btn-ws-blank" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold transition">
+                    <i class="fa-regular fa-file mr-1"></i> Bản trống để in
+                </button>
+                <button onclick="setWorksheetMode(true)" id="btn-ws-sample" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Bản điền mẫu
+                </button>
+                <button onclick="printWorksheet()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-print"></i> In Phiếu (Khổ A4)
+                </button>
+            </div>
+        </div>
+
+        <!-- Vùng cuộn chứa tờ giấy A4 -->
+        <div id="worksheet-scroll-area" class="flex-1 overflow-y-auto p-4 sm:p-6">
+
+            <!-- =========================================================== -->
+            <!-- PHIẾU 1: PHIẾU CÁ NHÂN 11.6.2 (YCCĐ 11.C5.1)                -->
+            <!-- =========================================================== -->
+            <div id="sheet-p1162" class="a4-sheet rounded-lg">
+                <!-- Header -->
+                <div class="flex items-start justify-between border-b-2 border-slate-900 pb-2 mb-2">
+                    <div class="text-[11px] leading-snug">
+                        <div class="font-bold uppercase text-slate-700">Trường THPT: ...................................................</div>
+                        <div class="font-semibold text-slate-600">Môn: Giáo dục Trí tuệ nhân tạo – Lớp 11</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="inline-block px-2.5 py-0.5 rounded border border-slate-900 text-[11px] font-black tracking-wide uppercase bg-purple-100">
+                            Phiếu học tập 11.6.2
+                        </div>
+                        <div class="text-[10px] font-semibold text-slate-600 mt-0.5">Minh chứng cá nhân • YCCĐ 11.C5.1</div>
+                    </div>
+                </div>
+
+                <!-- Tiêu đề -->
+                <div class="text-center mb-2">
+                    <h1 class="text-lg font-black uppercase tracking-tight text-slate-900">
+                        CẤU TRÚC &amp; ỨNG DỤNG MẠNG NƠ-RON NHÂN TẠO (ANN)
+                    </h1>
+                    <p class="text-[11px] italic text-slate-600">
+                        (Bài 9 – Tiết 9: Kiến thức cơ bản về mạng nơ-ron nhân tạo • Làm việc cá nhân 6 phút)
+                    </p>
+                </div>
+
+                <!-- Thông tin học sinh -->
+                <div class="grid grid-cols-12 gap-2 bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 mb-2 text-xs">
+                    <div class="col-span-6">
+                        <strong>Họ và tên HS:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank=".........................................................." data-sample="Trần Bảo Ngọc">..........................................................</span>
+                    </div>
+                    <div class="col-span-3">
+                        <strong>Lớp:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="11......." data-sample="11A2">11.......</span>
+                    </div>
+                    <div class="col-span-3">
+                        <strong>Ngày:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="..../..../202..." data-sample="14/12/2026">..../..../202...</span>
+                    </div>
+                </div>
+
+                <!-- Phần 1: Hiểu trực quan 3 lớp & Học sâu -->
+                <div class="bg-purple-50/70 border border-purple-300 rounded-lg p-2 mb-2 text-[11px] space-y-1">
+                    <div>
+                        <strong>Câu 1.</strong> Một mạng nơ-ron nhân tạo cơ bản gồm 3 lớp theo thứ tự:
+                        <span class="ws-field text-blue-800 font-bold" data-blank="(1) ......................... → (2) ......................... → (3) ........................." data-sample="(1) Lớp đầu vào → (2) Các lớp ẩn → (3) Lớp đầu ra">(1) ......................... → (2) ......................... → (3) .........................</span>
+                    </div>
+                    <div>
+                        <strong>Câu 2.</strong> Mạng nơ-ron “học” từ dữ liệu bằng cách tự động điều chỉnh
+                        <span class="ws-field text-blue-800 font-bold" data-blank="..........................." data-sample="các trọng số">...........................</span>;
+                        khi mạng có rất nhiều lớp ẩn xếp chồng lên nhau gọi là
+                        <span class="ws-field text-blue-800 font-bold" data-blank="......................................" data-sample="Học sâu (Deep Learning)">......................................</span>.
+                    </div>
+                </div>
+
+                <!-- Phần 2: Bảng 4 ứng dụng tiêu biểu (YCCĐ 11.C5.1) -->
+                <div class="text-[11.5px] font-black uppercase text-slate-900 mb-1">
+                    Câu 3. Hoàn thành bảng 04 ứng dụng tiêu biểu của Mạng nơ-ron nhân tạo (YCCĐ 11.C5.1)
+                </div>
+                <table class="w-full border-collapse border border-slate-800 text-[11px] mb-2.5">
+                    <thead>
+                        <tr class="bg-slate-900 text-white">
+                            <th class="border border-slate-800 p-1.5 w-[17%] text-left">Lĩnh vực</th>
+                            <th class="border border-slate-800 p-1.5 w-[23%] text-left">Tên ứng dụng cụ thể</th>
+                            <th class="border border-slate-800 p-1.5 w-[28%] text-left">Dữ liệu đầu vào (Input)</th>
+                            <th class="border border-slate-800 p-1.5 w-[32%] text-left">Kết quả đầu ra (Output) &amp; Lợi ích</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-slate-800 p-1.5 align-top bg-violet-50/60 font-extrabold">1. Hình ảnh &amp; Video</td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900 font-bold" data-blank="" data-sample="Phần mềm đọc phim X-quang AI (DrAid)"></div></td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900" data-blank="" data-sample="Ảnh chụp phim X-quang phổi của bệnh nhân."></div></td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900" data-blank="" data-sample="Khoanh vùng điểm nghi ngờ khối u/lao giúp bác sĩ sàng lọc sớm."></div></td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-800 p-1.5 align-top bg-sky-50/60 font-extrabold">2. Giọng nói &amp; Âm thanh</td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900 font-bold" data-blank="" data-sample="Nhận diện bài hát (Shazam) / Voice-to-Text"></div></td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900" data-blank="" data-sample="Đoạn sóng âm giọng nói hoặc giai điệu thu qua micro."></div></td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900" data-blank="" data-sample="Chuyển lời nói thành văn bản/tên bài hát nhanh, hỗ trợ học ngoại ngữ."></div></td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-800 p-1.5 align-top bg-emerald-50/60 font-extrabold">3. Ngôn ngữ &amp; AI tạo sinh</td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900 font-bold" data-blank="" data-sample="Google Dịch / Trợ lí Gemini"></div></td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900" data-blank="" data-sample="Đoạn văn bản tiếng Anh hoặc câu hỏi ôn tập của học sinh."></div></td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900" data-blank="" data-sample="Bản dịch tự nhiên sát ngữ cảnh hoặc lời giải thích dễ hiểu từng bước."></div></td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-800 p-1.5 align-top bg-amber-50/60 font-extrabold">4. Dự báo &amp; Gợi ý</td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900 font-bold" data-blank="" data-sample="Phát hiện gian lận thẻ ngân hàng"></div></td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900" data-blank="" data-sample="Lịch sử giao dịch, số tiền, thời điểm và vị trí quẹt thẻ."></div></td>
+                            <td class="border border-slate-800 p-1.5 align-top"><div class="ws-cell write-lines-sm text-blue-900" data-blank="" data-sample="Cảnh báo giao dịch bất thường & tạm khóa thẻ kịp thời bảo vệ tài sản."></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- RUBRIC ĐÁNH GIÁ NHANH CỦA GIÁO VIÊN -->
+                <div class="border-t-2 border-dashed border-slate-400 pt-1.5">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="text-[10.5px] font-black uppercase text-slate-800">Phần dành cho Giáo viên – Rubric đánh giá Phiếu 11.6.2 (YCCĐ 11.C5.1)</div>
+                        <div class="text-[10.5px] font-bold text-slate-700">Kết quả: ☐ Mức Đạt &nbsp;&nbsp; ☐ Mức Tốt</div>
+                    </div>
+                    <table class="w-full border-collapse border border-slate-400 text-[9.5px]">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-800">
+                                <th class="border border-slate-400 p-1 text-left w-[25%]">Tiêu chí đánh giá</th>
+                                <th class="border border-slate-400 p-1 text-left w-[33%]">Mức Đạt (Cơ bản)</th>
+                                <th class="border border-slate-400 p-1 text-left w-[34%]">Mức Tốt (Nâng cao)</th>
+                                <th class="border border-slate-400 p-1 text-center w-[8%]">Đ/T</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border border-slate-400 p-1 font-bold">1. Kiến thức cấu trúc (Câu 1–2)</td>
+                                <td class="border border-slate-400 p-1">Điền đúng tên 3 lớp cơ bản của mạng nơ-ron.</td>
+                                <td class="border border-slate-400 p-1">Điền chính xác 3 lớp, khái niệm trọng số và Học sâu (Deep Learning).</td>
+                                <td class="border border-slate-400 p-1 text-center">☐</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-400 p-1 font-bold">2. Nêu ứng dụng ANN (11.C5.1)</td>
+                                <td class="border border-slate-400 p-1">Nêu được ít nhất 3/4 ứng dụng đúng lĩnh vực.</td>
+                                <td class="border border-slate-400 p-1">Nêu đủ 4 ứng dụng cụ thể, gần gũi thực tế trên đủ cả 4 nhóm lĩnh vực.</td>
+                                <td class="border border-slate-400 p-1 text-center">☐</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-400 p-1 font-bold">3. Mô tả Đầu vào – Đầu ra</td>
+                                <td class="border border-slate-400 p-1">Nêu được đầu vào hoặc đầu ra cơ bản cho các ví dụ.</td>
+                                <td class="border border-slate-400 p-1">Chỉ rõ loại dữ liệu đầu vào, đầu ra và lợi ích thiết thực rất thuyết phục.</td>
+                                <td class="border border-slate-400 p-1 text-center">☐</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="mt-1.5 text-[10px] text-slate-700">
+                        <strong>Nhận xét của giáo viên:</strong> .................................................................................................................................................................................
+                    </div>
+                </div>
+            </div>
+
+            <!-- =========================================================== -->
+            <!-- PHIẾU 2: PHIẾU NHÓM (SLIDE 9 – KHẢO SÁT THEO LĨNH VỰC)      -->
+            <!-- =========================================================== -->
+            <div id="sheet-group" class="a4-sheet rounded-lg hidden">
+                <div class="flex items-start justify-between border-b-2 border-slate-900 pb-2.5 mb-3">
+                    <div class="text-[11px] leading-snug">
+                        <div class="font-bold uppercase text-slate-700">Trường THPT: ...................................................</div>
+                        <div class="font-semibold text-slate-600">Môn: Giáo dục Trí tuệ nhân tạo – Lớp 11</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="inline-block px-2.5 py-0.5 rounded border border-slate-900 text-[11px] font-black tracking-wide uppercase bg-amber-100">
+                            Phiếu thảo luận nhóm – Tiết 9
+                        </div>
+                        <div class="text-[10px] font-semibold text-slate-600 mt-0.5">Khảo sát ứng dụng ANN • 8 phút</div>
+                    </div>
+                </div>
+
+                <div class="text-center mb-3">
+                    <h1 class="text-lg font-black uppercase tracking-tight text-slate-900">
+                        KHẢO SÁT ỨNG DỤNG MẠNG NƠ-RON NHÂN TẠO THEO LĨNH VỰC
+                    </h1>
+                    <p class="text-xs italic text-slate-600 mt-0.5">
+                        (Tìm 2–3 ứng dụng cụ thể của mạng nơ-ron nhân tạo trong lĩnh vực được giao, phân tích rõ Đầu vào – Đầu ra – Lợi ích)
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-12 gap-2 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 mb-3 text-xs">
+                    <div class="col-span-3"><strong>Nhóm:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="..........." data-sample="Nhóm 1">...........</span></div>
+                    <div class="col-span-3"><strong>Lớp:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="11......." data-sample="11A2">11.......</span></div>
+                    <div class="col-span-6"><strong>Thành viên:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="..............................................." data-sample="Bảo Ngọc, Gia Huy, Minh Thư, Quốc An">...............................................</span></div>
+                    <div class="col-span-12 pt-1 border-t border-slate-200">
+                        <strong>Lĩnh vực được giao (đánh dấu ☑):</strong>
+                        <span class="ml-2 ws-field font-bold" data-blank="☐ Hình ảnh   ☐ Âm thanh   ☐ Ngôn ngữ   ☐ Y tế / Giao thông / Dự báo" data-sample="☑ Hình ảnh   ☐ Âm thanh   ☐ Ngôn ngữ   ☐ Y tế / Giao thông / Dự báo">☐ Hình ảnh &nbsp; ☐ Âm thanh &nbsp; ☐ Ngôn ngữ &nbsp; ☐ Y tế / Giao thông / Dự báo</span>
+                    </div>
+                </div>
+
+                <table class="w-full border-collapse border border-slate-800 text-xs mb-3">
+                    <thead>
+                        <tr class="bg-slate-900 text-white">
+                            <th class="border border-slate-800 p-2 w-[22%] text-left">Tên ứng dụng cụ thể</th>
+                            <th class="border border-slate-800 p-2 w-[25%] text-left">Dữ liệu đầu vào (Input)</th>
+                            <th class="border border-slate-800 p-2 w-[25%] text-left">Kết quả đầu ra (Output)</th>
+                            <th class="border border-slate-800 p-2 w-[28%] text-left">Lợi ích thực tế</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900 font-bold" data-blank="" data-sample="1. Mở khóa điện thoại FaceID"></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Ảnh/bản đồ chiều sâu 3D khuôn mặt người dùng từ camera trước."></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Khớp chủ nhân (>99%) → Mở khóa thiết bị hoặc xác thực thanh toán."></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Bảo mật cao, mở khóa cực nhanh ngay cả khi đeo kính hoặc thiếu sáng."></div></td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900 font-bold" data-blank="" data-sample="2. Camera nhận diện biển báo giao thông (ADAS)"></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Khung hình video đường phố phía trước xe ô tô theo thời gian thực."></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Hiển thị tốc độ giới hạn, cảnh báo người đi bộ/vật cản trên màn hình lái."></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Hỗ trợ tài xế giảm tai nạn do quan sát sót biển báo."></div></td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900 font-bold" data-blank="" data-sample="3. Đọc chữ viết tay (Google Lens / OCR)"></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Ảnh chụp trang vở ghi chép tay hoặc công thức trên bảng."></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Văn bản số có thể sao chép, tìm kiếm hoặc dịch ngôn ngữ ngay."></div></td>
+                            <td class="border border-slate-800 p-2 align-top"><div class="ws-cell write-lines-md text-[11px] text-blue-900" data-blank="" data-sample="Tiết kiệm thời gian gõ lại tài liệu, hỗ trợ số hóa bài học nhanh."></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="border border-dashed border-slate-400 rounded-lg p-2.5 text-[11px] bg-purple-50/50">
+                    <strong>Câu hỏi thảo luận mở rộng:</strong> Vì sao các ứng dụng Học sâu (Deep Learning) trên đều cần <em>dữ liệu huấn luyện đa dạng</em>? Nếu dữ liệu đầu vào thiếu đa dạng sẽ xảy ra rủi ro gì?<br>
+                    <span class="ws-field text-blue-800 font-medium" data-blank=".........................................................................................................................................................................................................." data-sample="Vì mạng nơ-ron học bằng cách điều chỉnh trọng số từ ví dụ mẫu; nếu thiếu đa dạng (VD thiếu ảnh trời mưa tối hoặc thiếu giọng vùng miền), AI sẽ nhận diện sai lệch và thiếu công bằng.">..........................................................................................................................................................................................................</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- JAVASCRIPT: ĐIỀU KHIỂN 10 SLIDE, LỜI DẪN, TƯƠNG TÁC & IN PHIẾU A4   -->
+    <!-- =================================================================== -->
+    <script>
+        /* -------------------------------------------------------------------
+         * DỮ LIỆU 10 ĐOẠN LỜI DẪN GIÁO VIÊN (KHỚP 10 SLIDE TỆP TIẾT 9)
+         * ------------------------------------------------------------------- */
+        const SLIDES_META = [
+            {
+                num: 1,
+                title: "Slide 1: Trang bìa – Kiến thức cơ bản về mạng nơ-ron nhân tạo",
+                note: "Chào lớp. Ở Tiết 8, chúng ta đã mở “hộp đen” 4 công nghệ AI cơ bản theo sơ đồ I–P–O. Hôm nay ta bước sang phần cực kỳ thú vị — Mạch C5 (Một số thuật toán AI) với Tiết 9 – Bài 9: Kiến thức cơ bản về mạng nơ-ron nhân tạo (Artificial Neural Network – ANN). Thông điệp mở đầu: “Khi máy tính học cách kết nối giống như bộ não con người.” Hôm nay chúng ta sẽ khám phá công nghệ đứng sau hầu hết các hệ thống AI hiện đại từ FaceID, Google Dịch đến ChatGPT và xe tự lái!"
+            },
+            {
+                num: 2,
+                title: "Slide 2: Mục tiêu bài học (YCCĐ 11.C5.1)",
+                note: "Tiết học hôm nay bám sát yêu cầu cần đạt 11.C5.1 với cách tiếp cận trực quan, dễ hiểu ở mức phổ thông, hoàn toàn không nặng công thức toán phức tạp. Ba mục tiêu của chúng ta: thứ nhất, hiểu trực quan cấu trúc 3 lớp (Đầu vào – Lớp ẩn – Đầu ra) và nguyên lí học bằng điều chỉnh trọng số; thứ hai, nêu được các ứng dụng tiêu biểu của mạng nơ-ron nhân tạo trong hình ảnh, giọng nói, ngôn ngữ và dự báo; thứ ba, liên hệ được khái niệm Học sâu (Deep Learning) với các sản phẩm AI quen thuộc. Cuối giờ các em nộp Phiếu cá nhân 11.6.2 làm minh chứng."
+            },
+            {
+                num: 3,
+                title: "Slide 3: Khởi động – 'Làm sao máy tính đọc được chữ viết tay xấu?'",
+                note: "Mời cả lớp nhìn 6 chữ số “5” trên màn hình: cùng là số 5 nhưng mỗi người viết một kiểu — người viết nghiêng, người viết bụng tròn to, người viết nét rời, người viết góc cạnh. Đặt câu hỏi cho lớp suy nghĩ nhanh 2 phút: nếu ta dùng lập trình quy tắc cứng IF...THEN, liệu ta có viết hết được hàng triệu kiểu chữ viết tay khác nhau trên thế giới không? Chắc chắn là không! Vậy bộ não con người học nhận diện chữ số 5 bằng cách nào? → Ta chỉ cần nhìn nhiều ví dụ và tự ghi nhớ các nét đặc trưng chung. Đó chính là nguồn cảm hứng để các nhà khoa học tạo ra Mạng nơ-ron nhân tạo!"
+            },
+            {
+                num: 4,
+                title: "Slide 4: Cấu trúc cơ bản của Mạng nơ-ron nhân tạo (ANN)",
+                note: "Hãy quan sát sơ đồ mạng nơ-ron 3 lớp kinh điển trên màn hình. (Giáo viên bấm nút “Mô phỏng tín hiệu lan truyền” và chỉ trực tiếp lên từng lớp để học sinh ghi nhớ vị trí và vai trò). Lớp 1 là Lớp đầu vào (Input Layer): tiếp nhận dữ liệu thô ban đầu như điểm ảnh, sóng âm, từ ngữ. Lớp 2 là Các lớp ẩn (Hidden Layers): gồm các “nút nơ-ron” nối với nhau bằng các con số gọi là trọng số để rút trích đặc trưng từ đơn giản đến phức tạp. Lớp 3 là Lớp đầu ra (Output Layer): đưa ra kết quả dự đoán kèm xác suất, ví dụ nhìn bức ảnh và kết luận 96% là Con Mèo – 4% là Con Chó!"
+            },
+            {
+                num: 5,
+                title: "Slide 5: Hiểu trực quan về 'Trọng số' và 'Cách mạng học'",
+                note: "Để hiểu cực kỳ dễ dàng “trọng số” là gì, hãy thử mô phỏng 1 nơ-ron quyết định xem cuối tuần này “Có đi dã ngoại không?”. Ta có 3 đầu vào: Trời nắng có trọng số +5 (rất quan trọng), Bạn thân đi cùng có trọng số +3, còn Nhiều bài tập mang trọng số -4 (yếu tố cản trở). Ngưỡng để quyết định ĐI là tổng điểm ≥ 3. Cho cả lớp tính nhẩm nhanh tình huống trên màn hình: Trời nắng (1) + Bạn thân KHÔNG đi (0) + Có nhiều bài tập (1) = 5 + 0 - 4 = 1 (< 3 → Ở nhà làm bài!). (Giáo viên thử bấm bật thêm “Bạn thân đi cùng” thành 5 + 3 - 4 = 4 → ĐI!). Vậy mạng “học” thế nào? Ta cho mạng xem hàng nghìn ví dụ có đáp án mẫu; mỗi lần đoán sai, mạng tự điều chỉnh lại các trọng số để lần sau đoán chính xác hơn — gọi là Huấn luyện!"
+            },
+            {
+                num: 6,
+                title: "Slide 6: Từ Mạng nơ-ron đến Học sâu (Deep Learning)",
+                note: "Các em chắc đã nghe nhiều đến cụm từ “Học sâu – Deep Learning”. Bản chất Học sâu rất dễ hiểu: đó là mạng nơ-ron nhân tạo có RẤT NHIỀU lớp ẩn xếp chồng lên nhau! Hãy nhìn cách nó nhận diện ảnh khuôn mặt qua từng tầng: từ ảnh gốc nhiều điểm ảnh → Lớp ẩn 1 chỉ học các nét cạnh và vùng sáng tối → Lớp ẩn 2 ghép các nét đó thành mắt, mũi, miệng → Lớp đầu ra ghép tiếp để nhận ra toàn bộ khuôn mặt hoàn chỉnh! Học sâu chính là “động cơ” tạo nên bước nhảy vọt của AI hiện đại như ChatGPT, Gemini và xe tự lái — nhưng đổi lại, nó đòi hỏi dữ liệu huấn luyện cực lớn và máy tính GPU rất mạnh."
+            },
+            {
+                num: 7,
+                title: "Slide 7: Ứng dụng Mạng nơ-ron (Nhóm 1 & 2) – Hình ảnh và Âm thanh",
+                note: "Bây giờ ta điểm qua 4 nhóm ứng dụng tiêu biểu nhất của mạng nơ-ron nhân tạo (trọng tâm YCCĐ 11.C5.1). Nhóm 1 là Nhận dạng Hình ảnh & Video: đọc chữ viết tay, nhận diện khuôn mặt FaceID, phát hiện biển báo giao thông, và đặc biệt là đọc phim X-quang/MRI khoanh vùng khối u hỗ trợ bác sĩ. Nhóm 2 là Nhận dạng Giọng nói & Âm thanh: chuyển giọng nói thành văn bản (Voice-to-Text), trợ lí ảo nghe lệnh, nhận diện tên bài hát Shazam và lọc tạp âm cuộc gọi. Hỏi nhanh cả lớp: “Các em còn thấy ứng dụng hình ảnh hoặc âm thanh nào khác dùng mạng nơ-ron ngay trên chiếc điện thoại của mình không?” (Cho 2–3 học sinh kể rồi mở nút Gợi ý thêm)."
+            },
+            {
+                num: 8,
+                title: "Slide 8: Ứng dụng Mạng nơ-ron (Nhóm 3 & 4) – Ngôn ngữ và Dự báo",
+                note: "Tiếp tục với 2 nhóm ứng dụng còn lại. Nhóm 3 là Xử lí Ngôn ngữ & AI tạo sinh: dịch máy đa ngôn ngữ tự nhiên như Google Dịch, các chatbot hỏi đáp thông minh (Gemini, ChatGPT dùng kiến trúc mạng nơ-ron Transformer), tóm tắt tài liệu và tạo sinh nội dung. Nhóm 4 là Dự báo & Hệ thống gợi ý: dự báo thời tiết bão lũ, phát hiện giao dịch thẻ ngân hàng gian lận trong tích tắc, và hệ thống gợi ý video YouTube, nhạc Spotify, sản phẩm phù hợp sở thích. Chốt lại: hầu hết các ứng dụng AI phức tạp quanh ta hằng ngày đều có bóng dáng của mạng nơ-ron nhân tạo!"
+            },
+            {
+                num: 9,
+                title: "Slide 9: Luyện tập nhóm (8 phút) – Khảo sát ứng dụng theo 4 lĩnh vực",
+                note: "Bây giờ lớp chia thành 4 nhóm thực hành trong 8 phút, tương ứng 4 lĩnh vực: Nhóm 1 – Hình ảnh; Nhóm 2 – Âm thanh; Nhóm 3 – Ngôn ngữ; Nhóm 4 – Y tế / Giao thông / Dự báo. Nhiệm vụ của mỗi nhóm là tìm 2–3 ứng dụng cụ thể của mạng nơ-ron nhân tạo trong lĩnh vực mình được giao và điền rõ vào bảng 4 cột trên Phiếu nhóm: Tên ứng dụng | Dữ liệu đầu vào | Kết quả đầu ra | Lợi ích thực tế. Hết 8 phút, mời đại diện các nhóm báo cáo nhanh và các nhóm khác bổ sung nhé! Bắt đầu tính giờ."
+            },
+            {
+                num: 10,
+                title: "Slide 10: Đánh giá cá nhân (Phiếu 11.6.2) & Tổng kết",
+                note: "Trong 6 phút cuối giờ, mỗi em hoàn thành độc lập Phiếu học tập 11.6.2: điền nhanh 2 câu kiểm tra cấu trúc 3 lớp & Học sâu, sau đó hoàn thành bảng 04 ứng dụng tiêu biểu của mạng nơ-ron nhân tạo (kèm rõ Đầu vào – Đầu ra – Lợi ích). Hết giờ, tổ trưởng thu đủ Phiếu 11.6.2 nộp cho thầy/cô làm minh chứng tối thiểu cho YCCĐ 11.C5.1. Ghi nhớ câu chốt hôm nay: mạng nơ-ron học từ dữ liệu bằng cách điều chỉnh trọng số qua nhiều lớp → cực mạnh cho ảnh, âm thanh, ngôn ngữ và dự báo. Chuẩn bị cho Tiết 10: về nhà tìm hiểu trước 2 ví dụ là Hệ thống lọc thư rác (Email Spam) và Hệ thống phân nhóm khách hàng. Cảm ơn lớp, hẹn gặp ở tiết sau!"
+            }
+        ];
+
+        let currentSlide = 1;
+        const totalSlides = SLIDES_META.length;
+        let notesVisible = true;
+        let notesFontSize = 15;
+        const timers = {};
+        let currentWorksheetType = 'p1162';
+        let currentWorksheetSample = false;
+
+        /* Trạng thái mô phỏng Slide 4 & Slide 5 */
+        let annStep = 0;
+        const picnicInputs = { 1: 1, 2: 0, 3: 1 }; // Mặc định khớp ví dụ tính nhẩm: 5 + 0 - 4 = 1
+
+        /* -------------------------------------------------------------------
+         * KHỞI TẠO ỨNG DỤNG
+         * ------------------------------------------------------------------- */
+        function initApp() {
+            renderDrawerList();
+            updatePicnicNeuron();
+            goToSlide(1);
+            setupTouchSwipe();
+        }
+
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900 border-purple-500 text-white',
+                success: 'bg-emerald-700 border-emerald-400 text-white',
+                warning: 'bg-amber-600 border-amber-300 text-white',
+                danger: 'bg-rose-700 border-rose-400 text-white'
+            };
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${message}</span>`;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        function renderDrawerList() {
+            const container = document.getElementById('drawer-list');
+            container.innerHTML = SLIDES_META.map(s => `
+                <button onclick="goToSlide(${s.num}); toggleDrawer();" id="drawer-item-${s.num}"
+                    class="w-full text-left px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex items-start gap-2.5 text-slate-300 hover:bg-slate-800">
+                    <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs flex items-center justify-center shrink-0">${s.num}</span>
+                    <span class="leading-snug">${s.title.replace(/^Slide \d+:\s*/, '')}</span>
+                </button>
+            `).join('');
+        }
+
+        function goToSlide(num) {
+            if (num < 1 || num > totalSlides) return;
+            currentSlide = num;
+
+            document.querySelectorAll('.slide-panel').forEach(el => {
+                el.classList.toggle('active', Number(el.dataset.slide) === currentSlide);
+            });
+
+            document.getElementById('slide-counter').textContent = `${currentSlide} / ${totalSlides}`;
+            document.getElementById('progress-bar').style.width = `${(currentSlide / totalSlides) * 100}%`;
+            document.getElementById('btn-prev').disabled = currentSlide === 1;
+            document.getElementById('btn-next').disabled = currentSlide === totalSlides;
+
+            const meta = SLIDES_META[currentSlide - 1];
+            document.getElementById('notes-slide-title').textContent = meta.title;
+            document.getElementById('notes-content').textContent = meta.note;
+
+            SLIDES_META.forEach(s => {
+                const item = document.getElementById(`drawer-item-${s.num}`);
+                if (!item) return;
+                if (s.num === currentSlide) {
+                    item.classList.add('bg-purple-600/25', 'text-white', 'border', 'border-purple-500/40');
+                    item.classList.remove('text-slate-300');
+                } else {
+                    item.classList.remove('bg-purple-600/25', 'text-white', 'border', 'border-purple-500/40');
+                    item.classList.add('text-slate-300');
+                }
+            });
+        }
+
+        function nextSlide() { goToSlide(currentSlide + 1); }
+        function prevSlide() { goToSlide(currentSlide - 1); }
+
+        function toggleDrawer() {
+            const drawer = document.getElementById('slide-drawer');
+            const backdrop = document.getElementById('slide-drawer-backdrop');
+            const isOpen = !drawer.classList.contains('-translate-x-full');
+            drawer.classList.toggle('-translate-x-full', isOpen);
+            backdrop.classList.toggle('hidden', isOpen);
+        }
+
+        function toggleNotes() {
+            notesVisible = !notesVisible;
+            const panel = document.getElementById('speaker-notes-panel');
+            const btn = document.getElementById('btn-toggle-notes');
+            panel.classList.toggle('hidden', !notesVisible);
+            if (notesVisible) {
+                btn.classList.add('bg-amber-500/20', 'border-amber-400/40', 'text-amber-300');
+                btn.classList.remove('bg-slate-800', 'border-slate-700', 'text-slate-400');
+            } else {
+                btn.classList.remove('bg-amber-500/20', 'border-amber-400/40', 'text-amber-300');
+                btn.classList.add('bg-slate-800', 'border-slate-700', 'text-slate-400');
+            }
+        }
+
+        function changeNotesFont(delta) {
+            notesFontSize = Math.max(12, Math.min(24, notesFontSize + delta * 2));
+            document.getElementById('notes-content').style.fontSize = notesFontSize + 'px';
+        }
+
+        function copyCurrentNote() {
+            try {
+                const text = SLIDES_META[currentSlide - 1].note;
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(`Đã sao chép lời dẫn Slide ${currentSlide}`, 'success');
+            } catch (e) {
+                showToast('Không thể sao chép tự động trên trình duyệt này.', 'warning');
+            }
+        }
+
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                    document.getElementById('fullscreen-icon').className = 'fa-solid fa-compress';
+                } else {
+                    document.exitFullscreen();
+                    document.getElementById('fullscreen-icon').className = 'fa-solid fa-expand';
+                }
+            } catch (e) {
+                showToast('Trình duyệt đang hạn chế chế độ toàn màn hình.', 'warning');
+            }
+        }
+
+        /* -------------------------------------------------------------------
+         * CÁC TƯƠNG TÁC TRÊN SLIDE TIẾT 9
+         * ------------------------------------------------------------------- */
+
+        function toggleCardFocus(el) {
+            el.classList.toggle('ring-4');
+            el.classList.toggle('ring-purple-400/50');
+            el.classList.toggle('-translate-y-1');
+        }
+
+        function toggleReveal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('hidden');
+        }
+
+        /* Slide 3: So sánh IF...THEN vs Học giống bộ não */
+        function showS3Mode(mode) {
+            const btnIf = document.getElementById('s3-btn-if');
+            const btnBrain = document.getElementById('s3-btn-brain');
+            const box = document.getElementById('s3-compare-box');
+
+            if (mode === 'if') {
+                btnIf.className = 'p-3 rounded-xl border-2 border-rose-500 bg-rose-50 text-left transition';
+                btnBrain.className = 'p-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-left transition';
+                box.innerHTML = '<strong class="text-rose-300 block mb-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Bất khả thi với lập trình quy tắc cứng IF...THEN:</strong> Chỉ cần người viết nghiêng đi 10 độ hoặc nối nét hơi lệch, hàng nghìn dòng lệnh <code>IF (pixel X,Y = đen)...</code> sẽ bị hỏng hoàn toàn!';
+            } else {
+                btnBrain.className = 'p-3 rounded-xl border-2 border-purple-500 bg-purple-50 text-left transition';
+                btnIf.className = 'p-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-left transition';
+                box.innerHTML = '<strong class="text-amber-300 block mb-1"><i class="fa-solid fa-lightbulb mr-1"></i> Cách học của bộ não &amp; Mạng nơ-ron nhân tạo (ANN):</strong> Cho máy xem hàng chục nghìn bức ảnh số 5 viết tay khác nhau → Mạng nơ-ron tự rút ra các nét đặc trưng chung để nhận diện chuẩn xác ngay cả kiểu chữ xấu chưa từng thấy!';
+            }
+        }
+
+        /* Slide 4: Mô phỏng lan truyền tín hiệu qua 3 lớp ANN */
+        function stepAnnSignal() {
+            annStep = (annStep % 3) + 1;
+            const lIn = document.getElementById('layer-in');
+            const lHid = document.getElementById('layer-hid');
+            const lOut = document.getElementById('layer-out');
+            const e1 = document.getElementById('edges-1').querySelectorAll('line');
+            const e2 = document.getElementById('edges-2').querySelectorAll('line');
+
+            [lIn, lHid, lOut].forEach(g => g.classList.remove('nn-glow'));
+            e1.forEach(l => l.classList.remove('nn-edge-active'));
+            e2.forEach(l => l.classList.remove('nn-edge-active'));
+            document.querySelectorAll('.ann-card').forEach(c => c.classList.remove('ring-4', 'ring-purple-400/50', '-translate-y-0.5'));
+
+            const msg = document.getElementById('ann-step-msg');
+            if (annStep === 1) {
+                lIn.classList.add('nn-glow');
+                document.getElementById('ann-card-1').classList.add('ring-4', 'ring-purple-400/50', '-translate-y-0.5');
+                msg.textContent = 'Bước 1 (Lớp đầu vào): Tiếp nhận đặc trưng từ ảnh chụp (tai nhọn, râu dài, mắt tròn...) chuyển thành số.';
+            } else if (annStep === 2) {
+                lHid.classList.add('nn-glow');
+                e1.forEach(l => l.classList.add('nn-edge-active'));
+                document.getElementById('ann-card-2').classList.add('ring-4', 'ring-purple-400/50', '-translate-y-0.5');
+                msg.textContent = 'Bước 2 (Các lớp ẩn): Tín hiệu truyền qua các đường nối có trọng số tới nút H1–H4 để tổng hợp đặc trưng!';
+            } else {
+                lOut.classList.add('nn-glow');
+                e2.forEach(l => l.classList.add('nn-edge-active'));
+                document.getElementById('ann-card-3').classList.add('ring-4', 'ring-purple-400/50', '-translate-y-0.5');
+                msg.textContent = 'Bước 3 (Lớp đầu ra): Tính xác suất cuối cùng → Kết luận 96% là Con Mèo (và 4% là Con Chó)!';
+            }
+        }
+
+        /* Slide 5: Mô phỏng Nơ-ron quyết định "Có đi dã ngoại không?" */
+        function togglePicnic(id) {
+            picnicInputs[id] = picnicInputs[id] === 1 ? 0 : 1;
+            updatePicnicNeuron();
+        }
+
+        function setPicnicPreset() {
+            picnicInputs[1] = 1; // Trời nắng (+5)
+            picnicInputs[2] = 0; // Bạn thân không đi (+0)
+            picnicInputs[3] = 1; // Còn nhiều bài tập (-4)
+            updatePicnicNeuron();
+            showToast('Đã nạp đúng tình huống tính nhẩm: 5 + 0 - 4 = 1 (< 3 → Ở nhà)!', 'info');
+        }
+
+        function updatePicnicNeuron() {
+            const x1 = picnicInputs[1], x2 = picnicInputs[2], x3 = picnicInputs[3];
+            const styles = {
+                1: { on: 'border-emerald-500 bg-emerald-50', pillOn: 'bg-emerald-600' },
+                2: { on: 'border-blue-500 bg-blue-50', pillOn: 'bg-blue-600' },
+                3: { on: 'border-rose-500 bg-rose-50', pillOn: 'bg-rose-600' }
+            };
+
+            [1, 2, 3].forEach(i => {
+                const active = picnicInputs[i] === 1;
+                const btn = document.getElementById(`pic-btn-${i}`);
+                const val = document.getElementById(`pic-val-${i}`);
+                if (active) {
+                    btn.className = `w-full p-3 rounded-xl border-2 ${styles[i].on} flex items-center justify-between transition`;
+                    val.className = `px-2.5 py-1 rounded-lg ${styles[i].pillOn} text-white font-black`;
+                    val.textContent = 'CÓ (1)';
+                } else {
+                    btn.className = 'w-full p-3 rounded-xl border-2 border-slate-300 bg-slate-100 flex items-center justify-between transition';
+                    val.className = 'px-2.5 py-1 rounded-lg bg-slate-500 text-white font-black';
+                    val.textContent = 'KHÔNG (0)';
+                }
+            });
+
+            const total = (x1 * 5) + (x2 * 3) + (x3 * -4);
+            document.getElementById('pic-formula').textContent = `(${x1}×5) + (${x2}×3) + (${x3}×-4)`;
+            document.getElementById('pic-sum').textContent = `= ${total} điểm`;
+
+            const outBox = document.getElementById('pic-output-box');
+            const outIco = document.getElementById('pic-out-ico');
+            const outTxt = document.getElementById('pic-out-txt');
+
+            if (total >= 3) {
+                outBox.className = 'lg:col-span-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 text-center flex flex-col items-center justify-center h-full transition shadow';
+                outIco.textContent = '🏕️';
+                outTxt.className = 'text-lg font-black text-emerald-700 mt-0.5';
+                outTxt.textContent = 'ĐI DÃ NGOẠI!';
+            } else {
+                outBox.className = 'lg:col-span-3 rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 text-center flex flex-col items-center justify-center h-full transition';
+                outIco.textContent = '🏠';
+                outTxt.className = 'text-lg font-black text-rose-700 mt-0.5';
+                outTxt.textContent = 'Ở NHÀ LÀM BÀI!';
+            }
+        }
+
+        /* Slide 6: Làm nổi bật từng tầng Học sâu */
+        function selectDlLayer(idx, el) {
+            document.querySelectorAll('.dl-card').forEach(c => c.classList.remove('ring-4', 'ring-purple-400/50', '-translate-y-1'));
+            el.classList.add('ring-4', 'ring-purple-400/50', '-translate-y-1');
+        }
+
+        /* Slide 9: Chọn lĩnh vực nhóm */
+        function highlightGroupDomain(idx, el) {
+            document.querySelectorAll('.dom-card').forEach(c => c.classList.remove('ring-4', 'ring-purple-400/50', '-translate-y-0.5'));
+            el.classList.add('ring-4', 'ring-purple-400/50', '-translate-y-0.5');
+        }
+
+        /* -------------------------------------------------------------------
+         * BỘ ĐẾM THỜI GIAN (SLIDE 3, 9, 10) + ÂM BÁO WEB AUDIO API
+         * ------------------------------------------------------------------- */
+        function formatMMSS(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function playBellSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.6);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.7);
+            } catch (e) {
+                // Bỏ qua nếu trình duyệt chặn audio
+            }
+        }
+
+        function toggleTimer(key, defaultSeconds) {
+            if (!timers[key]) {
+                timers[key] = { remaining: defaultSeconds, interval: null };
+            }
+            const t = timers[key];
+            const btn = document.getElementById(`btn-timer-${key}`);
+            const display = document.getElementById(`timer-${key}`);
+
+            if (t.interval) {
+                clearInterval(t.interval);
+                t.interval = null;
+                btn.textContent = 'Tiếp tục';
+            } else {
+                if (t.remaining <= 0) t.remaining = defaultSeconds;
+                btn.textContent = 'Tạm dừng';
+                t.interval = setInterval(() => {
+                    t.remaining--;
+                    display.textContent = formatMMSS(Math.max(0, t.remaining));
+                    if (t.remaining <= 0) {
+                        clearInterval(t.interval);
+                        t.interval = null;
+                        btn.textContent = key === 's9' ? 'Bắt đầu' : 'Chạy';
+                        playBellSound();
+                        showToast('Hết giờ hoạt động!', 'warning');
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer(key, defaultSeconds) {
+            if (timers[key] && timers[key].interval) {
+                clearInterval(timers[key].interval);
+            }
+            timers[key] = { remaining: defaultSeconds, interval: null };
+            document.getElementById(`timer-${key}`).textContent = formatMMSS(defaultSeconds);
+            document.getElementById(`btn-timer-${key}`).textContent = key === 's9' ? 'Bắt đầu' : 'Chạy';
+        }
+
+        /* -------------------------------------------------------------------
+         * BỘ PHIẾU HỌC TẬP TIẾT 9 (XEM & IN CHUẨN KHỔ A4)
+         * ------------------------------------------------------------------- */
+        function openWorksheetModal(type = 'p1162', showSample = false) {
+            const modal = document.getElementById('worksheet-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            switchWorksheetType(type);
+            setWorksheetMode(showSample);
+        }
+
+        function closeWorksheetModal() {
+            const modal = document.getElementById('worksheet-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchWorksheetType(type) {
+            currentWorksheetType = type;
+            const sheetInd = document.getElementById('sheet-p1162');
+            const sheetGrp = document.getElementById('sheet-group');
+            const tabInd = document.getElementById('tab-ws-p1162');
+            const tabGrp = document.getElementById('tab-ws-group');
+
+            if (type === 'p1162') {
+                sheetInd.classList.remove('hidden');
+                sheetGrp.classList.add('hidden');
+                tabInd.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold transition';
+                tabGrp.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white text-xs font-bold transition';
+            } else {
+                sheetInd.classList.add('hidden');
+                sheetGrp.classList.remove('hidden');
+                tabGrp.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold transition';
+                tabInd.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white text-xs font-bold transition';
+            }
+            setWorksheetMode(currentWorksheetSample);
+        }
+
+        function setWorksheetMode(isSample) {
+            currentWorksheetSample = isSample;
+            const btnBlank = document.getElementById('btn-ws-blank');
+            const btnSample = document.getElementById('btn-ws-sample');
+
+            if (isSample) {
+                btnSample.className = 'px-3 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold transition';
+                btnBlank.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition';
+            } else {
+                btnBlank.className = 'px-3 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold transition';
+                btnSample.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition';
+            }
+
+            document.querySelectorAll('.ws-field, .ws-cell').forEach(el => {
+                el.style.whiteSpace = 'pre-line';
+                el.textContent = isSample ? el.dataset.sample : el.dataset.blank;
+            });
+        }
+
+        function printWorksheet() {
+            try {
+                window.print();
+            } catch (e) {
+                showToast('Hãy nhấn Ctrl + P (hoặc Cmd + P) để in Phiếu học tập khổ A4.', 'info');
+            }
+        }
+
+        /* -------------------------------------------------------------------
+         * PHÍM TẮT BÀN PHÍM & VUỐT CẢM ỨNG
+         * ------------------------------------------------------------------- */
+        document.addEventListener('keydown', (e) => {
+            const modalOpen = !document.getElementById('worksheet-modal').classList.contains('hidden');
+            if (e.key === 'Escape' && modalOpen) {
+                closeWorksheetModal();
+                return;
+            }
+            if (modalOpen) return;
+
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key.toLowerCase() === 'n') {
+                toggleNotes();
+            } else if (e.key.toLowerCase() === 'p') {
+                openWorksheetModal('p1162', false);
+            }
+        });
+
+        function setupTouchSwipe() {
+            const area = document.getElementById('slide-viewport');
+            let startX = 0;
+            let startY = 0;
+            area.addEventListener('touchstart', (e) => {
+                startX = e.changedTouches[0].screenX;
+                startY = e.changedTouches[0].screenY;
+            }, { passive: true });
+            area.addEventListener('touchend', (e) => {
+                const dx = e.changedTouches[0].screenX - startX;
+                const dy = e.changedTouches[0].screenY - startY;
+                if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                    if (dx < 0) nextSlide();
+                    else prevSlide();
+                }
+            }, { passive: true });
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>

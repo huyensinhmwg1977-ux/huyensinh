@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiết 11: Thiết kế hệ thống AI – Giáo dục AI 11</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Cấu hình font chữ toàn cục */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #0f172a;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* Nền lưới kiến trúc Blueprint cho Mạch D */
+        .blueprint-grid {
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Hiệu ứng chuyển slide mượt mà */
+        .slide-panel {
+            display: none;
+            animation: slideFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .slide-panel.active {
+            display: flex;
+        }
+        @keyframes slideFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Thanh cuộn tinh gọn */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Dòng kẻ viết tay cho Phiếu học tập chuẩn A4 */
+        .write-lines-xs {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 20px,
+                #cbd5e1 20px,
+                #cbd5e1 21px
+            );
+            line-height: 21px;
+            min-height: 42px;
+        }
+        .write-lines-sm {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 21px,
+                #cbd5e1 21px,
+                #cbd5e1 22px
+            );
+            line-height: 22px;
+            min-height: 66px;
+        }
+        .write-lines-md {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 22px,
+                #cbd5e1 22px,
+                #cbd5e1 23px
+            );
+            line-height: 23px;
+            min-height: 92px;
+        }
+
+        /* Khổ giấy A4 xem trước trên màn hình */
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            padding: 10mm 12mm;
+            margin: 0 auto 24px auto;
+            color: #0f172a;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 850px) {
+            .a4-sheet {
+                width: 100%;
+                min-height: auto;
+                padding: 16px;
+            }
+        }
+
+        /* CẤU HÌNH IN ẤN CHUẨN KHỔ A4 CHO PHIẾU CÁ NHÂN & PHIẾU NHÓM */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            #presentation-app,
+            #worksheet-toolbar,
+            #toast-box,
+            .no-print {
+                display: none !important;
+            }
+            #worksheet-modal {
+                display: block !important;
+                position: static !important;
+                inset: auto !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            #worksheet-scroll-area {
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            .a4-sheet {
+                width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 2mm 4mm !important;
+                border: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-200 selection:text-slate-900">
+
+    <!-- THÔNG BÁO TOAST (KHÔNG DÙNG ALERT) -->
+    <div id="toast-box" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =================================================================== -->
+    <!-- ỨNG DỤNG BÀI GIẢNG TƯƠNG TÁC – TIẾT 11 (10 SLIDES)                  -->
+    <!-- =================================================================== -->
+    <div id="presentation-app" class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+        <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG -->
+        <header class="w-full bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30 backdrop-blur">
+            <div class="flex items-center gap-2.5">
+                <button onclick="toggleDrawer()" title="Danh sách 10 Slide" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-2 text-sm font-semibold">
+                    <i class="fa-solid fa-bars"></i>
+                    <span class="hidden md:inline">10 Slide</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-700 flex items-center justify-center text-white shadow">
+                        <i class="fa-solid fa-compass-drafting text-sm"></i>
+                    </span>
+                    <div class="leading-tight">
+                        <div class="text-xs sm:text-sm font-bold text-white">Tiết 11: Thiết kế hệ thống AI</div>
+                        <div class="text-[11px] text-slate-400 hidden sm:block">Giáo dục Trí tuệ nhân tạo 11 • Mạch D1: Thiết kế hệ thống AI • YCCĐ 11.D1.1</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỤM CÔNG CỤ GIÁO VIÊN -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="toggleNotes()" id="btn-toggle-notes" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="Bật/Tắt Lời dẫn Giáo viên (Phím N)">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                    <span class="hidden sm:inline">Lời dẫn GV</span>
+                </button>
+
+                <button onclick="openWorksheetModal('p11d11', false)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="Xem & In Bộ Phiếu Tiết 11 chuẩn A4 (Phím P)">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Bộ Phiếu <span class="hidden md:inline">(In A4)</span></span>
+                </button>
+
+                <button onclick="toggleFullscreen()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Toàn màn hình">
+                    <i id="fullscreen-icon" class="fa-solid fa-expand"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- NGĂN KÉO DANH SÁCH 10 SLIDES -->
+        <div id="slide-drawer-backdrop" onclick="toggleDrawer()" class="fixed inset-0 bg-black/60 z-40 hidden"></div>
+        <aside id="slide-drawer" class="fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-slate-900 border-r border-slate-800 z-50 transform -translate-x-full transition-transform duration-300 flex flex-col">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-sky-400"></i>
+                    Mục lục 10 Slide – Tiết 11
+                </div>
+                <button onclick="toggleDrawer()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="drawer-list" class="flex-1 overflow-y-auto p-3 space-y-1.5">
+                <!-- Tạo tự động bằng JS -->
+            </div>
+            <div class="p-3 border-t border-slate-800 text-xs text-slate-400 bg-slate-950/60">
+                <i class="fa-regular fa-keyboard mr-1"></i> Phím tắt: <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">→</kbd> chuyển slide • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">N</kbd> lời dẫn • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">P</kbd> in phiếu
+            </div>
+        </aside>
+
+        <!-- KHUNG HIỂN THỊ SLIDE CHÍNH -->
+        <main id="slide-viewport" class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 lg:p-5 overflow-y-auto">
+            <!-- KHUNG SLIDE TỈ LỆ RỘNG -->
+            <div class="w-full max-w-6xl bg-slate-50 text-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col min-h-[545px] lg:min-h-[615px] relative">
+
+                <!-- ================================================= -->
+                <!-- SLIDE 1: TRANG BÌA – BẢN VẼ BLUEPRINT HỆ THỐNG AI -->
+                <!-- ================================================= -->
+                <section class="slide-panel active flex-col flex-1 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 blueprint-grid text-white p-6 sm:p-10 lg:p-11 justify-between relative overflow-hidden" data-slide="1">
+                    <div class="absolute -top-24 -right-24 w-80 h-80 bg-sky-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-sky-400/30 text-xs sm:text-sm font-semibold text-sky-200">
+                            <i class="fa-solid fa-graduation-cap text-amber-400"></i>
+                            GIÁO DỤC TRÍ TUỆ NHÂN TẠO LỚP 11 • MẠCH D: THIẾT KẾ HỆ THỐNG AI (D1)
+                        </div>
+                        <span class="px-3.5 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold">
+                            YCCĐ 11.D1.1
+                        </span>
+                    </div>
+
+                    <div class="relative z-10 my-4 text-center max-w-4xl mx-auto w-full">
+                        <!-- Dải Blueprint 5 khối liên kết (khớp gợi ý bố cục) -->
+                        <div class="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 bg-slate-900/85 border border-sky-400/40 rounded-2xl px-4 py-2.5 mb-4 shadow-lg text-[11px] sm:text-xs font-extrabold">
+                            <span class="px-2.5 py-1 rounded-lg bg-sky-500/25 border border-sky-400/40 text-sky-200"><i class="fa-solid fa-bullseye mr-1"></i>Mục tiêu</span>
+                            <span class="text-sky-400">→</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-200"><i class="fa-solid fa-database mr-1"></i>Dữ liệu</span>
+                            <span class="text-sky-400">→</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-violet-500/25 border border-violet-400/40 text-violet-200"><i class="fa-solid fa-microchip mr-1"></i>AI</span>
+                            <span class="text-sky-400">→</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/40 text-emerald-200"><i class="fa-solid fa-display mr-1"></i>Đầu ra</span>
+                            <span class="text-amber-400">↺</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-500/25 border border-amber-400/40 text-amber-200"><i class="fa-solid fa-user-shield mr-1"></i>Con người</span>
+                        </div>
+
+                        <div class="text-sky-300 font-bold tracking-wider uppercase text-xs sm:text-sm mb-1.5">
+                            BÀI 11 – TIẾT 11 • MỞ ĐẦU MẠCH D (TỔNG HỢP 10 TIẾT TRƯỚC)
+                        </div>
+                        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-tight mb-4">
+                            THIẾT KẾ <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-300">HỆ THỐNG AI</span>
+                        </h1>
+
+                        <!-- Thông điệp mở đầu -->
+                        <div class="bg-white/10 backdrop-blur-md border border-sky-300/20 rounded-2xl p-4 sm:p-5 mb-4 shadow-xl">
+                            <p class="text-base sm:text-2xl font-bold text-amber-300 leading-snug">
+                                “Một hệ thống AI tốt bắt đầu từ <span class="text-sky-300">mục tiêu đúng</span>, <span class="text-emerald-300">dữ liệu sạch</span><br class="hidden sm:inline"> và sự liên kết chặt chẽ giữa mọi thành phần.”
+                            </p>
+                        </div>
+
+                        <!-- Kết nối Tiết 10 & định hướng Tiết 12 -->
+                        <div class="inline-flex flex-col sm:flex-row items-center gap-3 bg-sky-900/50 border border-sky-400/30 rounded-2xl px-5 py-2.5 text-left">
+                            <div class="w-9 h-9 rounded-xl bg-sky-500/30 flex items-center justify-center text-sky-200 shrink-0">
+                                <i class="fa-solid fa-drafting-compass text-lg"></i>
+                            </div>
+                            <div class="text-xs sm:text-sm font-medium text-white">
+                                Hôm nay mỗi nhóm sẽ tự tay vẽ <strong>Bản thiết kế tổng thể (Sơ đồ A3)</strong> cho 1 vấn đề thực tế ở trường — để <strong>Tiết 12</strong> đưa vào “Thử thách sự cố”!
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 text-xs sm:text-sm text-slate-300">
+                        <div class="flex items-center gap-4">
+                            <span><i class="fa-regular fa-clock text-amber-400 mr-1.5"></i>Thời lượng: 45 phút (10 Slide)</span>
+                            <span><i class="fa-solid fa-diagram-project text-sky-400 mr-1.5"></i>Kiến trúc tổng thể 5 thành phần</span>
+                        </div>
+                        <button onclick="nextSlide()" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold transition shadow-lg flex items-center gap-2">
+                            Bắt đầu thiết kế <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 2: MỤC TIÊU BÀI HỌC (ĐỊNH HƯỚNG)            -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 lg:p-10 justify-between bg-slate-50" data-slide="2">
+                    <div>
+                        <div class="flex items-center justify-between flex-wrap gap-2 mb-6">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-3 py-1 rounded-full">Định hướng • Quyết định 2422/QĐ-BGDĐT</span>
+                                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">3 Mục tiêu trọng tâm của Bài 11</h2>
+                            </div>
+                            <span class="text-xs font-semibold text-slate-500 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                                <i class="fa-solid fa-hand-pointer text-sky-600 mr-1"></i> Nhấn thẻ để làm nổi bật
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                            <!-- Mục tiêu 1 -->
+                            <div onclick="toggleCardFocus(this)" class="cursor-pointer group bg-white rounded-2xl p-5 border-2 border-slate-200 hover:border-sky-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                                            <i class="fa-solid fa-compass-drafting"></i>
+                                        </div>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold">Bản thiết kế</span>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-slate-900 mb-2">Trình bày kiến trúc 5 thành phần</h3>
+                                    <p class="text-sm text-slate-600 leading-relaxed">
+                                        Trình bày được các bước chính khi thiết kế và vận hành tổng thể một hệ thống AI hoàn chỉnh (không chỉ là mô hình AI đơn lẻ).
+                                    </p>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-sky-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-cubes"></i> Tư duy tổng thể hệ thống
+                                </div>
+                            </div>
+
+                            <!-- Mục tiêu 2 -->
+                            <div onclick="toggleCardFocus(this)" class="cursor-pointer group bg-white rounded-2xl p-5 border-2 border-slate-200 hover:border-indigo-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                                            <i class="fa-solid fa-database"></i>
+                                        </div>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">11.D1.1</span>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-slate-900 mb-2">Xác định Mục tiêu, Dữ liệu &amp; Thành phần</h3>
+                                    <p class="text-sm text-slate-600 leading-relaxed">
+                                        Xác định rõ <strong>mục tiêu, tiêu chí thành công (đo được)</strong>, nguồn dữ liệu sạch, công nghệ AI, đầu ra và điểm kiểm soát con người.
+                                    </p>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-indigo-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-list-check"></i> Kiểm duyệt bằng Checklist 4 tiêu chí
+                                </div>
+                            </div>
+
+                            <!-- Mục tiêu 3 -->
+                            <div onclick="toggleCardFocus(this)" class="cursor-pointer group bg-white rounded-2xl p-5 border-2 border-slate-200 hover:border-emerald-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                                            <i class="fa-solid fa-diagram-project"></i>
+                                        </div>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold">Liên kết</span>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-slate-900 mb-2">Giải thích mối quan hệ ràng buộc</h3>
+                                    <p class="text-sm text-slate-600 leading-relaxed">
+                                        Thể hiện và giải thích được mối quan hệ logic 2 chiều giữa <strong>Mục tiêu ↔ Dữ liệu ↔ Công nghệ/Đầu ra ↔ Phản hồi</strong> qua sơ đồ tổng thể A3.
+                                    </p>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Đạt YCCĐ 11.D1.1
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Minh chứng đánh giá cuối giờ -->
+                    <div class="mt-6 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-2xl shrink-0 shadow">
+                                <i class="fa-solid fa-file-signature"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-amber-300">2 Sản phẩm minh chứng YCCĐ 11.D1.1</div>
+                                <div class="text-sm sm:text-base font-bold mt-0.5">
+                                    (1) <strong>Sơ đồ tổng thể hệ thống AI trên giấy A3 (nhóm)</strong> — giữ lại dùng tiếp ở Tiết 12 • (2) <strong>Phiếu vận dụng cá nhân (6 phút cuối giờ)</strong>!
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="openWorksheetModal('p11d11', false)" class="shrink-0 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                            <i class="fa-solid fa-print"></i> Xem Bộ Phiếu A4
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 3: KHỞI ĐỘNG – LẮP GHÉP THÙNG RÁC THÔNG MINH-->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-7 justify-between bg-slate-50" data-slide="3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-3 py-1 rounded-full">Hoạt động 1: Khởi động (5 phút)</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">“Một mô hình AI có phải là cả hệ thống AI?”</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="assembleAllBinParts()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold transition">Lắp đủ 5 bộ phận</button>
+                            <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-2xl border border-slate-200 shadow-sm">
+                                <span id="timer-s3" class="font-mono font-extrabold text-base text-slate-800 w-12 text-center">02:00</span>
+                                <button onclick="toggleTimer('s3', 120)" id="btn-timer-s3" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Chạy</button>
+                                <button onclick="resetTimer('s3', 120)" class="p-1 text-slate-500 text-xs"><i class="fa-solid fa-rotate-left"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-stretch">
+                        <!-- Trung tâm: Thùng rác thông minh & Trạng thái hoạt động -->
+                        <div class="lg:col-span-5 bg-gradient-to-b from-slate-900 to-blue-950 blueprint-grid text-white rounded-2xl p-5 shadow-lg border-2 border-sky-500/40 flex flex-col justify-between text-center">
+                            <div>
+                                <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black uppercase">Tình huống sân trường</span>
+                                <h3 class="text-base sm:text-lg font-extrabold mt-2">Thùng rác thông minh tự phân loại rác tái chế</h3>
+                                <p class="text-xs text-sky-200 mt-1">
+                                    Nếu mới chỉ có <strong>mỗi mô hình AI nhận diện ảnh chai nhựa</strong> nằm trên máy tính, thùng rác đã hoạt động được ở sân trường chưa?
+                                </p>
+                            </div>
+
+                            <!-- Hình thùng rác ở giữa -->
+                            <div class="my-3 flex flex-col items-center">
+                                <div id="bin-core-box" class="w-32 h-32 rounded-3xl bg-white/10 border-2 border-dashed border-amber-400 flex flex-col items-center justify-center transition-all duration-300">
+                                    <i id="bin-core-ico" class="fa-solid fa-recycle text-4xl text-amber-300 mb-1"></i>
+                                    <span class="text-[11px] font-black text-white">MÔ HÌNH AI</span>
+                                    <span id="bin-part-count" class="text-[10px] text-amber-300 font-bold mt-0.5">Thiếu 5 bộ phận!</span>
+                                </div>
+                            </div>
+
+                            <div id="bin-status-msg" class="bg-rose-500/20 border border-rose-400/40 rounded-xl p-2.5 text-xs text-rose-200 font-bold">
+                                ✕ CHƯA THỂ HOẠT ĐỘNG! Hãy nhấn lắp thêm 5 bộ phận còn thiếu ở cột bên phải!
+                            </div>
+                        </div>
+
+                        <!-- Cột phải: 5 Bộ phận cấu thành cần lắp thêm (Bấm tương tác) -->
+                        <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="text-xs font-black uppercase text-slate-600 mb-2.5 flex items-center justify-between">
+                                    <span><i class="fa-solid fa-puzzle-piece text-sky-600 mr-1"></i> Nhấn từng bộ phận để lắp vào Thùng rác thông minh:</span>
+                                    <button onclick="resetBinParts()" class="text-[11px] text-slate-400 hover:text-slate-700 underline">Tháo lại</button>
+                                </div>
+
+                                <div class="space-y-2 text-xs sm:text-sm">
+                                    <button onclick="toggleBinPart(1, this)" class="bin-part-btn w-full text-left p-2.5 rounded-xl border-2 border-slate-200 hover:border-sky-500 bg-slate-50 transition flex items-center justify-between gap-2">
+                                        <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-camera"></i></span><span><strong>1. Camera &amp; Cảm biến:</strong> Phát hiện học sinh đưa rác tới và chụp ảnh rác.</span></span>
+                                        <span class="part-tag px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black shrink-0">+ LẮP</span>
+                                    </button>
+                                    <button onclick="toggleBinPart(2, this)" class="bin-part-btn w-full text-left p-2.5 rounded-xl border-2 border-slate-200 hover:border-indigo-500 bg-slate-50 transition flex items-center justify-between gap-2">
+                                        <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-images"></i></span><span><strong>2. Kho ảnh rác huấn luyện:</strong> Hàng nghìn ảnh chai nhựa, vỏ giấy, rác hữu cơ thực tế.</span></span>
+                                        <span class="part-tag px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black shrink-0">+ LẮP</span>
+                                    </button>
+                                    <button onclick="toggleBinPart(3, this)" class="bin-part-btn w-full text-left p-2.5 rounded-xl border-2 border-slate-200 hover:border-violet-500 bg-slate-50 transition flex items-center justify-between gap-2">
+                                        <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-gears"></i></span><span><strong>3. Bộ điều khiển &amp; Động cơ mở nắp:</strong> Nhận tín hiệu AI để bật đúng ngăn rác.</span></span>
+                                        <span class="part-tag px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black shrink-0">+ LẮP</span>
+                                    </button>
+                                    <button onclick="toggleBinPart(4, this)" class="bin-part-btn w-full text-left p-2.5 rounded-xl border-2 border-slate-200 hover:border-emerald-500 bg-slate-50 transition flex items-center justify-between gap-2">
+                                        <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-display"></i></span><span><strong>4. Màn hình thông báo:</strong> Hiển thị loại rác vừa phân loại và hướng dẫn học sinh.</span></span>
+                                        <span class="part-tag px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black shrink-0">+ LẮP</span>
+                                    </button>
+                                    <button onclick="toggleBinPart(5, this)" class="bin-part-btn w-full text-left p-2.5 rounded-xl border-2 border-slate-200 hover:border-amber-500 bg-slate-50 transition flex items-center justify-between gap-2">
+                                        <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-user-gear"></i></span><span><strong>5. Người kiểm tra &amp; bảo trì:</strong> Xử lí khi phân loại sai, lau camera và cập nhật dữ liệu mới!</span></span>
+                                        <span class="part-tag px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black shrink-0">+ LẮP</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 bg-slate-900 text-white rounded-xl px-3.5 py-2.5 text-xs font-bold text-center">
+                                <i class="fa-solid fa-lightbulb text-amber-400 mr-1.5"></i> <strong>CHỐT:</strong> Mô hình AI chỉ là <em>“bộ não”</em> — <strong>Hệ thống AI</strong> là tổng thể hoàn chỉnh để giải quyết bài toán thực tế!
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 4: KIẾN TRÚC TỔNG THỂ 5 THÀNH PHẦN          -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-7 justify-between bg-slate-50" data-slide="4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-3 py-1 rounded-full">Kiến thức cốt lõi • Khung chuẩn vẽ Sơ đồ A3</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Kiến trúc tổng thể 5 thành phần của một Hệ thống AI</h2>
+                        </div>
+                        <button onclick="stepArch5()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-extrabold shadow transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-play"></i> Chạy luồng 1→4 &amp; Vòng phản hồi 5↺
+                        </button>
+                    </div>
+
+                    <!-- Sơ đồ khối 5 thành phần (Hàng trên 1->4 thuận; Hàng dưới 5 phản hồi về 2 & 3) -->
+                    <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-sm flex-1 flex flex-col justify-between">
+                        <!-- Hàng 1: 4 khối xuôi 1 -> 2 -> 3 -> 4 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+                            <div id="arch-1" onclick="highlightArch(1)" class="arch-node cursor-pointer rounded-2xl border-2 border-sky-400 bg-sky-50/70 p-3.5 transition flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="w-8 h-8 rounded-xl bg-sky-600 text-white font-black flex items-center justify-center text-sm">1</span>
+                                        <i class="fa-solid fa-bullseye text-sky-600 text-lg"></i>
+                                    </div>
+                                    <h3 class="font-black text-sky-950 text-sm mb-1">Mục tiêu &amp; Tiêu chí thành công</h3>
+                                    <p class="text-xs text-slate-700">Giải quyết vấn đề gì? Cho ai dùng? Đo hiệu quả bằng chỉ số cụ thể nào?</p>
+                                </div>
+                                <div class="mt-2 text-[11px] font-bold text-sky-700">Điểm xuất phát →</div>
+                            </div>
+
+                            <div id="arch-2" onclick="highlightArch(2)" class="arch-node cursor-pointer rounded-2xl border-2 border-indigo-400 bg-indigo-50/70 p-3.5 transition flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-black flex items-center justify-center text-sm">2</span>
+                                        <i class="fa-solid fa-database text-indigo-600 text-lg"></i>
+                                    </div>
+                                    <h3 class="font-black text-indigo-950 text-sm mb-1">Dữ liệu (Đầu vào &amp; Huấn luyện)</h3>
+                                    <p class="text-xs text-slate-700">Loại dữ liệu gì? Nguồn thu thập, tính đa dạng và bảo vệ quyền riêng tư.</p>
+                                </div>
+                                <div class="mt-2 text-[11px] font-bold text-indigo-700">Nhiên liệu sạch →</div>
+                            </div>
+
+                            <div id="arch-3" onclick="highlightArch(3)" class="arch-node cursor-pointer rounded-2xl border-2 border-violet-400 bg-violet-50/70 p-3.5 transition flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="w-8 h-8 rounded-xl bg-violet-600 text-white font-black flex items-center justify-center text-sm">3</span>
+                                        <i class="fa-solid fa-microchip text-violet-600 text-lg"></i>
+                                    </div>
+                                    <h3 class="font-black text-violet-950 text-sm mb-1">Công nghệ &amp; Mô hình AI</h3>
+                                    <p class="text-xs text-slate-700">Chọn công nghệ (CV, NLP, Cảm biến...) và thuật toán (Phân lớp, Phân cụm, ANN...).</p>
+                                </div>
+                                <div class="mt-2 text-[11px] font-bold text-violet-700">Bộ não xử lí →</div>
+                            </div>
+
+                            <div id="arch-4" onclick="highlightArch(4)" class="arch-node cursor-pointer rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 p-3.5 transition flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black flex items-center justify-center text-sm">4</span>
+                                        <i class="fa-solid fa-display text-emerald-600 text-lg"></i>
+                                    </div>
+                                    <h3 class="font-black text-emerald-950 text-sm mb-1">Đầu ra &amp; Tương tác người dùng</h3>
+                                    <p class="text-xs text-slate-700">Kết quả hiển thị trên màn hình, phát cảnh báo hoặc điều khiển thiết bị hành động.</p>
+                                </div>
+                                <div class="mt-2 text-[11px] font-bold text-emerald-700">Hành động thực tế ↓</div>
+                            </div>
+                        </div>
+
+                        <!-- Hàng 2: Khối 5 – Phản hồi & Kiểm soát con người (vòng ngược về 2 & 3) -->
+                        <div id="arch-5" onclick="highlightArch(5)" class="arch-node cursor-pointer rounded-2xl border-2 border-amber-500 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 p-4 shadow-sm transition">
+                            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-black text-lg flex items-center justify-center shrink-0 shadow">5</span>
+                                    <div>
+                                        <div class="text-xs font-black uppercase text-amber-800">Vòng lặp cải tiến liên tục (↺ Quay về Khối 2 &amp; Khối 3)</div>
+                                        <h3 class="font-black text-slate-900 text-sm sm:text-base">Phản hồi &amp; Kiểm soát của con người (Human-in-the-loop)</h3>
+                                        <p class="text-xs text-slate-700">Ghi nhận lỗi sai thực tế, con người giám sát – xử lí ngoại lệ và đưa dữ liệu mới quay lại huấn luyện cải tiến hệ thống!</p>
+                                    </div>
+                                </div>
+                                <span class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-black">
+                                    <i class="fa-solid fa-arrows-rotate mr-1"></i> 5 ↺ 2 &amp; 3
+                                </span>
+                            </div>
+                        </div>
+
+                        <div id="arch-msg" class="mt-3 bg-slate-900 text-white rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold text-center">
+                            Đây là <strong>khung kiến trúc chuẩn 5 thành phần</strong> để các nhóm vẽ Sơ đồ tổng thể A3 trong phần thực hành!
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 5: TAM GIÁC RÀNG BUỘC & CÂU HỎI KIỂM TRA    -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-7 justify-between bg-slate-50" data-slide="5">
+                    <div class="mb-2.5">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-3 py-1 rounded-full">Kiến thức cốt lõi • Tư duy hệ thống (YCCĐ 11.D1.1)</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Mối quan hệ ràng buộc giữa Mục tiêu – Dữ liệu – Thành phần</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-stretch">
+                        <!-- Sơ đồ SVG Tam giác liên kết 2 chiều + Vòng Con người kiểm soát -->
+                        <div class="lg:col-span-5 bg-slate-900 blueprint-grid rounded-2xl p-3.5 shadow-lg border-2 border-sky-500/40 flex flex-col justify-center">
+                            <svg viewBox="0 0 360 270" class="w-full h-auto select-none">
+                                <!-- Vòng tròn bao quanh: CON NGƯỜI KIỂM SOÁT -->
+                                <circle cx="180" cy="142" r="118" fill="rgba(245,158,11,0.06)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="7 4"/>
+                                <text x="180" y="18" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fbbf24">VÒNG BAO: CON NGƯỜI GIÁM SÁT &amp; KIỂM SOÁT</text>
+
+                                <!-- Các cạnh tam giác 2 chiều -->
+                                <line x1="180" y1="68" x2="88" y2="196" stroke="#38bdf8" stroke-width="3"/>
+                                <line x1="88" y1="196" x2="272" y2="196" stroke="#a78bfa" stroke-width="3"/>
+                                <line x1="272" y1="196" x2="180" y2="68" stroke="#34d399" stroke-width="3"/>
+
+                                <!-- Nhãn trên cạnh -->
+                                <rect x="74" y="114" width="76" height="18" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+                                <text x="112" y="126" text-anchor="middle" font-size="9" font-weight="800" fill="#7dd3fc">Quyết định</text>
+
+                                <rect x="142" y="187" width="76" height="18" rx="6" fill="#0f172a" stroke="#a78bfa" stroke-width="1"/>
+                                <text x="180" y="199" text-anchor="middle" font-size="9" font-weight="800" fill="#ddd6fe">Chọn mô hình</text>
+
+                                <rect x="210" y="114" width="76" height="18" rx="6" fill="#0f172a" stroke="#34d399" stroke-width="1"/>
+                                <text x="248" y="126" text-anchor="middle" font-size="9" font-weight="800" fill="#6ee7b7">Đối chiếu</text>
+
+                                <!-- Đỉnh 1: MỤC TIÊU -->
+                                <rect x="122" y="42" width="116" height="36" rx="12" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+                                <text x="180" y="64" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">1. MỤC TIÊU</text>
+
+                                <!-- Đỉnh 2: DỮ LIỆU -->
+                                <rect x="34" y="180" width="110" height="38" rx="12" fill="#4f46e5" stroke="#c7d2fe" stroke-width="2"/>
+                                <text x="89" y="203" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">2. DỮ LIỆU</text>
+
+                                <!-- Đỉnh 3: CÔNG NGHỆ & ĐẦU RA -->
+                                <rect x="208" y="180" width="124" height="38" rx="12" fill="#059669" stroke="#a7f3d0" stroke-width="2"/>
+                                <text x="270" y="197" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">3. CÔNG NGHỆ</text>
+                                <text x="270" y="210" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">&amp; ĐẦU RA</text>
+                            </svg>
+                        </div>
+
+                        <!-- Cột phải: 3 Mối liên hệ ràng buộc + Câu hỏi kiểm tra nhanh -->
+                        <div class="lg:col-span-7 flex flex-col justify-between gap-2.5 text-xs sm:text-sm">
+                            <div class="space-y-2">
+                                <div class="bg-white rounded-xl border-l-4 border-sky-600 p-3 shadow-sm">
+                                    <strong class="text-sky-900">1. Mục tiêu → quyết định → Dữ liệu:</strong>
+                                    Quy định cần thu dữ liệu gì, phạm vi nào, nhãn nào (tránh thu thừa gây lộ riêng tư hoặc thu thiếu gây sai lệch).
+                                </div>
+                                <div class="bg-white rounded-xl border-l-4 border-indigo-600 p-3 shadow-sm">
+                                    <strong class="text-indigo-900">2. Dữ liệu → quyết định → Công nghệ / Mô hình:</strong>
+                                    Ảnh → Thị giác máy tính/ANN • Văn bản → NLP • Có nhãn sẵn → Phân lớp • Chưa nhãn → Phân cụm!
+                                </div>
+                                <div class="bg-white rounded-xl border-l-4 border-emerald-600 p-3 shadow-sm">
+                                    <strong class="text-emerald-900">3. Đầu ra &amp; Phản hồi → đối chiếu → Mục tiêu:</strong>
+                                    Đo xem hệ thống đã đạt tiêu chí thành công (độ chính xác, tốc độ) chưa để điều chỉnh lại dữ liệu hoặc mô hình.
+                                </div>
+                            </div>
+
+                            <!-- Câu hỏi kiểm tra nhanh (khớp nguyên văn Speaker Notes Slide 5) -->
+                            <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5">
+                                <div class="text-[11px] font-black uppercase text-amber-800 mb-1"><i class="fa-solid fa-bolt mr-1"></i> Câu hỏi kiểm tra nhanh (Tư duy ràng buộc):</div>
+                                <p class="text-xs sm:text-sm font-bold text-slate-900 mb-2">
+                                    Nếu mục tiêu là phân loại <strong>rác ướt &amp; rác khô</strong>, nhưng dữ liệu huấn luyện <strong>chỉ toàn ảnh chai nhựa sạch</strong> thì hệ thống sẽ ra sao?
+                                </p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="checkS5Quiz(1)" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-300 text-xs font-bold text-slate-700">Vẫn phân loại đúng bình thường</button>
+                                    <button onclick="checkS5Quiz(2)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-sm">Phân loại sai hàng loạt (lệch mục tiêu)!</button>
+                                </div>
+                                <div id="s5-quiz-fb" class="hidden mt-2 text-xs font-semibold rounded-lg p-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 6: VÍ DỤ MẪU – BẢN THIẾT KẾ THÙNG RÁC AI    -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-7 justify-between bg-slate-50" data-slide="6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">Minh họa chuẩn mẫu • Sản phẩm A3 cần đạt</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Bản thiết kế mẫu: “Thùng rác AI phân loại rác trường học”</h2>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl bg-slate-900 text-sky-300 text-xs font-bold">
+                            <i class="fa-solid fa-hand-pointer mr-1"></i> Nhấn từng khối xem sự khớp nối logic
+                        </span>
+                    </div>
+
+                    <!-- Khung Blueprint 1 trang trình bày đẹp mắt -->
+                    <div class="bg-slate-900 blueprint-grid text-white rounded-2xl p-4 shadow-xl border-2 border-sky-500/40 flex-1 flex flex-col justify-between">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 my-auto">
+                            <!-- Khối 1: Mục tiêu & Tiêu chí -->
+                            <div onclick="selectBlueprintSample(1, this)" class="bp-card cursor-pointer bg-slate-800/90 hover:bg-slate-800 border-2 border-sky-400 rounded-2xl p-4 transition">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="px-2.5 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-black">1. MỤC TIÊU &amp; TIÊU CHÍ THÀNH CÔNG</span>
+                                    <i class="fa-solid fa-bullseye text-sky-300"></i>
+                                </div>
+                                <ul class="text-xs text-slate-200 space-y-1">
+                                    <li>• <strong>Mục tiêu:</strong> Tự động phân loại đúng <strong>3 nhóm rác (Nhựa / Giấy / Hữu cơ)</strong> cho HS sân trường.</li>
+                                    <li>• <strong>Tiêu chí đo được:</strong> Độ chính xác <strong>≥ 90%</strong>, thời gian xử lí <strong>&lt; 2 giây</strong>.</li>
+                                </ul>
+                            </div>
+
+                            <!-- Khối 2: Dữ liệu -->
+                            <div onclick="selectBlueprintSample(2, this)" class="bp-card cursor-pointer bg-slate-800/90 hover:bg-slate-800 border-2 border-indigo-400 rounded-2xl p-4 transition">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="px-2.5 py-0.5 rounded bg-indigo-500 text-white text-[11px] font-black">2. DỮ LIỆU (ĐẦU VÀO &amp; HUẤN LUYỆN)</span>
+                                    <i class="fa-solid fa-database text-indigo-300"></i>
+                                </div>
+                                <ul class="text-xs text-slate-200 space-y-1">
+                                    <li>• <strong>3.000 ảnh rác thực tế</strong> chụp ngay tại trường (đã gán sẵn 3 nhãn Nhựa/Giấy/Hữu cơ).</li>
+                                    <li>• <strong>Tính đa dạng &amp; riêng tư:</strong> Đủ góc chụp, ánh sáng nắng/râm, cả rác bị móp méo; <strong>không chụp mặt HS</strong>!</li>
+                                </ul>
+                            </div>
+
+                            <!-- Khối 3: Công nghệ & Thuật toán -->
+                            <div onclick="selectBlueprintSample(3, this)" class="bp-card cursor-pointer bg-slate-800/90 hover:bg-slate-800 border-2 border-violet-400 rounded-2xl p-4 transition">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="px-2.5 py-0.5 rounded bg-violet-500 text-white text-[11px] font-black">3. CÔNG NGHỆ &amp; THUẬT TOÁN AI</span>
+                                    <i class="fa-solid fa-microchip text-violet-300"></i>
+                                </div>
+                                <ul class="text-xs text-slate-200 space-y-1">
+                                    <li>• <strong>Công nghệ:</strong> <em>Cảm biến tiệm cận</em> (phát hiện vật) + <em>Thị giác máy tính</em> (chụp &amp; nhận diện ảnh).</li>
+                                    <li>• <strong>Thuật toán:</strong> <em>Mạng nơ-ron phân lớp 3 nhóm</em> (vì đã có sẵn 3 nhãn rác định trước!).</li>
+                                </ul>
+                            </div>
+
+                            <!-- Khối 4 & 5: Đầu ra & Phản hồi kiểm soát -->
+                            <div onclick="selectBlueprintSample(4, this)" class="bp-card cursor-pointer bg-slate-800/90 hover:bg-slate-800 border-2 border-emerald-400 rounded-2xl p-4 transition">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950 text-[11px] font-black">4 &amp; 5. ĐẦU RA &amp; KIỂM SOÁT CON NGƯỜI</span>
+                                    <i class="fa-solid fa-user-shield text-emerald-300"></i>
+                                </div>
+                                <ul class="text-xs text-slate-200 space-y-1">
+                                    <li>• <strong>Đầu ra:</strong> Động cơ mở đúng ngăn rác + màn hình hiển thị loại rác &amp; lời cảm ơn.</li>
+                                    <li>• <strong>Kiểm soát &amp; Phản hồi:</strong> Nút <strong>“Báo phân loại sai”</strong> để tổ trực nhật &amp; GV lưu ảnh bổ sung huấn luyện lại!</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div id="bp-logic-bar" class="mt-3 bg-amber-400/15 border border-amber-400/40 rounded-xl px-4 py-2 text-xs sm:text-sm text-amber-200 font-semibold text-center">
+                            <i class="fa-solid fa-link mr-1.5"></i> Hãy nhìn sự khớp nối hoàn hảo: Mục tiêu 3 nhóm rác → 3.000 ảnh 3 nhãn → Thị giác máy tính + Phân lớp → Động cơ 3 ngăn + Nút báo sai!
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 7: CHECKLIST 4 TIÊU CHÍ KIỂM TRA CHẤT LƯỢNG -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 justify-between bg-slate-50" data-slide="7">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">Tiêu chí thiết kế • Kết nối trọn vẹn 10 tiết trước</span>
+                                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Checklist 4 dấu tick kiểm tra Bản thiết kế Hệ thống AI</h2>
+                            </div>
+                            <button onclick="resetChecklistS7()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-600">Đặt lại tick</button>
+                        </div>
+
+                        <!-- 4 Hộp Checklist tương tác tick xanh -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div onclick="toggleAuditBox(this)" class="audit-card cursor-pointer bg-white rounded-2xl border-2 border-slate-200 hover:border-emerald-500 p-4 shadow-sm transition flex items-start gap-3.5">
+                                <span class="audit-ico w-9 h-9 rounded-xl bg-slate-100 border-2 border-slate-300 text-slate-400 flex items-center justify-center text-lg shrink-0 mt-0.5 transition">
+                                    <i class="fa-solid fa-check"></i>
+                                </span>
+                                <div>
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <h3 class="font-black text-slate-900 text-sm sm:text-base">1. Kiểm tra Logic hệ thống</h3>
+                                        <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Tiết 8–11</span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm text-slate-600">Mục tiêu – Dữ liệu – Công nghệ/Thuật toán – Đầu ra có <strong>khớp chặt</strong> với nhau và có chỉ số thành công đo được không?</p>
+                                </div>
+                            </div>
+
+                            <div onclick="toggleAuditBox(this)" class="audit-card cursor-pointer bg-white rounded-2xl border-2 border-slate-200 hover:border-emerald-500 p-4 shadow-sm transition flex items-start gap-3.5">
+                                <span class="audit-ico w-9 h-9 rounded-xl bg-slate-100 border-2 border-slate-300 text-slate-400 flex items-center justify-center text-lg shrink-0 mt-0.5 transition">
+                                    <i class="fa-solid fa-check"></i>
+                                </span>
+                                <div>
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <h3 class="font-black text-slate-900 text-sm sm:text-base">2. Kiểm tra Đạo đức &amp; Quyền dữ liệu</h3>
+                                        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Tiết 4 &amp; 5</span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm text-slate-600">Có thu thập thừa thông tin cá nhân không? Có thông báo, xin phép tự nguyện và bảo mật dữ liệu người dùng không?</p>
+                                </div>
+                            </div>
+
+                            <div onclick="toggleAuditBox(this)" class="audit-card cursor-pointer bg-white rounded-2xl border-2 border-slate-200 hover:border-emerald-500 p-4 shadow-sm transition flex items-start gap-3.5">
+                                <span class="audit-ico w-9 h-9 rounded-xl bg-slate-100 border-2 border-slate-300 text-slate-400 flex items-center justify-center text-lg shrink-0 mt-0.5 transition">
+                                    <i class="fa-solid fa-check"></i>
+                                </span>
+                                <div>
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <h3 class="font-black text-slate-900 text-sm sm:text-base">3. Kiểm tra Bền vững &amp; Công bằng</h3>
+                                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Tiết 3</span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm text-slate-600">Thiết bị có gọn nhẹ, tiết kiệm điện/chi phí duy trì lâu dài không? Dữ liệu có đa dạng, mọi đối tượng đều dễ dùng không?</p>
+                                </div>
+                            </div>
+
+                            <div onclick="toggleAuditBox(this)" class="audit-card cursor-pointer bg-white rounded-2xl border-2 border-slate-200 hover:border-emerald-500 p-4 shadow-sm transition flex items-start gap-3.5">
+                                <span class="audit-ico w-9 h-9 rounded-xl bg-slate-100 border-2 border-slate-300 text-slate-400 flex items-center justify-center text-lg shrink-0 mt-0.5 transition">
+                                    <i class="fa-solid fa-check"></i>
+                                </span>
+                                <div>
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <h3 class="font-black text-slate-900 text-sm sm:text-base">4. Kiểm tra Quyền kiểm soát con người</h3>
+                                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Tiết 1 &amp; 2</span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm text-slate-600">Khi AI xử lí sai hoặc độ tin cậy thấp, <strong>con người can thiệp, bác bỏ và cập nhật sửa lỗi ở khâu nào</strong>?</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="audit-status" class="bg-slate-900 text-white rounded-2xl px-5 py-3.5 text-center text-xs sm:text-sm font-bold shadow">
+                        <i class="fa-solid fa-clipboard-check text-emerald-400 mr-1.5"></i> Nhắc các nhóm: Dùng đúng <strong>4 dấu tick Checklist</strong> này để tự rà soát trước khi nộp Sơ đồ A3 ở hoạt động ngay sau đây! (Đã tick: 0/4)
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 8: THỰC HÀNH NHÓM (11 PHÚT) – VẼ SƠ ĐỒ A3   -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-7 justify-between bg-slate-50" data-slide="8">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-3 py-1 rounded-full">Luyện tập nhóm • Thời gian: 11 phút</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Thiết kế Sơ đồ tổng thể Hệ thống AI trên giấy A3</h2>
+                        </div>
+                        <!-- Đồng hồ đếm ngược 11 phút -->
+                        <div class="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-2xl shadow-lg">
+                            <i class="fa-solid fa-hourglass-half text-amber-400"></i>
+                            <span id="timer-s8" class="font-mono font-black text-xl text-amber-300 w-16 text-center">11:00</span>
+                            <button onclick="toggleTimer('s8', 660)" id="btn-timer-s8" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Bắt đầu</button>
+                            <button onclick="resetTimer('s8', 660)" class="p-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs" title="Đặt lại 11:00"><i class="fa-solid fa-rotate-left"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- 4 Thẻ chủ đề gợi ý (nhấn xem gợi ý nhanh Dữ liệu + Công nghệ) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+                        <button onclick="showTopicHint(1, this)" class="topic-card text-left bg-white hover:border-rose-500 border-2 border-slate-200 rounded-2xl p-3 shadow-sm transition">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center"><i class="fa-solid fa-traffic-light"></i></span>
+                                <span class="font-black text-slate-900 text-xs">Đề tài 1</span>
+                            </div>
+                            <div class="font-bold text-slate-800 text-xs">Nhắc nhở an toàn giao thông cổng trường</div>
+                        </button>
+
+                        <button onclick="showTopicHint(2, this)" class="topic-card text-left bg-white hover:border-blue-500 border-2 border-slate-200 rounded-2xl p-3 shadow-sm transition">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-book-open"></i></span>
+                                <span class="font-black text-slate-900 text-xs">Đề tài 2</span>
+                            </div>
+                            <div class="font-bold text-slate-800 text-xs">Gợi ý sách &amp; quản lí thư viện thông minh</div>
+                        </button>
+
+                        <button onclick="showTopicHint(3, this)" class="topic-card text-left bg-white hover:border-emerald-500 border-2 border-slate-200 rounded-2xl p-3 shadow-sm transition">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-seedling"></i></span>
+                                <span class="font-black text-slate-900 text-xs">Đề tài 3</span>
+                            </div>
+                            <div class="font-bold text-slate-800 text-xs">Chăm sóc &amp; tưới tiêu vườn cây trường học</div>
+                        </button>
+
+                        <button onclick="showTopicHint(4, this)" class="topic-card text-left bg-white hover:border-purple-500 border-2 border-slate-200 rounded-2xl p-3 shadow-sm transition">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center"><i class="fa-solid fa-lightbulb"></i></span>
+                                <span class="font-black text-slate-900 text-xs">Đề tài 4</span>
+                            </div>
+                            <div class="font-bold text-slate-800 text-xs">Đề tài tự chọn thực tế của nhóm</div>
+                        </button>
+                    </div>
+
+                    <!-- Khung gợi ý tương thích Dữ liệu - Công nghệ theo đề tài chọn -->
+                    <div id="topic-hint-box" class="bg-sky-50 border border-sky-300 rounded-xl px-4 py-2 text-xs text-sky-950 mb-3 font-medium">
+                        <i class="fa-solid fa-wand-magic-sparkles text-sky-600 mr-1.5"></i> Nhấn vào từng thẻ <strong>Đề tài 1–4</strong> ở trên để xem gợi ý nhanh về <em>Dữ liệu – Công nghệ – Lưu ý bảo mật</em>!
+                    </div>
+
+                    <!-- Yêu cầu sản phẩm giấy A3 & Cảnh báo giữ lại cho Tiết 12 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
+                        <div class="lg:col-span-8 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-black text-amber-950 text-sm mb-2 flex items-center gap-2">
+                                    <i class="fa-solid fa-pen-ruler text-amber-600"></i> YÊU CẦU BẮT BUỘC TRÊN SƠ ĐỒ GIẤY A3
+                                </h3>
+                                <ul class="space-y-1.5 text-xs sm:text-sm text-amber-950">
+                                    <li><strong>1. Đủ 5 khối kiến trúc:</strong> Mục tiêu → Dữ liệu → Công nghệ/Thuật toán → Đầu ra → Phản hồi &amp; Kiểm soát.</li>
+                                    <li><strong>2. Mũi tên liên kết rõ ràng:</strong> Có cả đường xuôi (1→4) và vòng phản hồi cải tiến (5 ↺ 2 &amp; 3).</li>
+                                    <li><strong>3. Ghi cụ thể:</strong> Tiêu chí thành công đo được (%, giây...) và vị trí con người can thiệp khi AI sai.</li>
+                                </ul>
+                            </div>
+                            <div class="mt-2">
+                                <button onclick="openWorksheetModal('group', false)" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shadow-sm">
+                                    <i class="fa-solid fa-print mr-1"></i> Mở Khung Blueprint Nhóm (In A4/A3)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-4 bg-gradient-to-br from-rose-600 to-rose-700 text-white rounded-2xl p-4 shadow-md flex flex-col justify-center">
+                            <div class="text-xs font-black uppercase text-amber-300 mb-1"><i class="fa-solid fa-bookmark mr-1"></i> LƯU Ý QUAN TRỌNG!</div>
+                            <p class="text-xs sm:text-sm font-bold leading-relaxed">
+                                Các nhóm <strong>GIỮ LẠI SƠ ĐỒ A3 NÀY</strong> để sang <strong>Tiết 12</strong> cho hệ thống chạy mô phỏng và vượt qua <strong>“Thử thách sự cố bất ngờ”</strong>!
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 9: THUYẾT TRÌNH & PHẢN BIỆN NHANH           -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 justify-between bg-slate-50" data-slide="9">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-3 py-1 rounded-full">Báo cáo &amp; Phản biện • 2 phút / nhóm</span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Thuyết trình &amp; Phản biện nhanh Bản thiết kế A3</h2>
+                        </div>
+                        <!-- Đồng hồ 2 phút trình bày -->
+                        <div class="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-2xl shadow-lg">
+                            <i class="fa-solid fa-microphone text-sky-400"></i>
+                            <span id="timer-s9" class="font-mono font-black text-xl text-sky-300 w-16 text-center">02:00</span>
+                            <button onclick="toggleTimer('s9', 120)" id="btn-timer-s9" class="px-3 py-1 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold transition">Bắt đầu</button>
+                            <button onclick="resetTimer('s9', 120)" class="p-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs" title="Đặt lại 02:00"><i class="fa-solid fa-rotate-left"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+                        <!-- 3 Câu hỏi phản biện gợi ý cho các nhóm khác -->
+                        <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-2.5 mb-3">
+                                    <span class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl"><i class="fa-solid fa-comments"></i></span>
+                                    <div>
+                                        <h3 class="font-black text-slate-900 text-base">3 Câu hỏi phản biện sắc bén dành cho lớp</h3>
+                                        <div class="text-xs text-slate-500">Mời 2 nhóm giới thiệu Sơ đồ A3 • Các nhóm khác đặt câu hỏi phản biện</div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-3 text-xs sm:text-sm">
+                                    <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 flex items-start gap-3">
+                                        <span class="w-6 h-6 rounded-full bg-sky-600 text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                        <span><strong>Về Dữ liệu &amp; Quyền riêng tư:</strong> Dữ liệu nhóm bạn thu thập đã đủ <em>đa dạng</em> và đảm bảo <em>quyền riêng tư / xin phép</em> chưa?</span>
+                                    </div>
+                                    <div class="p-3.5 rounded-xl bg-violet-50 border border-violet-200 text-violet-950 flex items-start gap-3">
+                                        <span class="w-6 h-6 rounded-full bg-violet-600 text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                        <span><strong>Về Logic Công nghệ:</strong> Công nghệ AI &amp; thuật toán (Phân lớp / Phân cụm / NLP / CV / Cảm biến) nhóm chọn có <em>thật sự khớp</em> với loại dữ liệu đầu vào đó không?</span>
+                                    </div>
+                                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 flex items-start gap-3">
+                                        <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                        <span><strong>Về Quyền kiểm soát:</strong> Khi hệ thống xử lí sai hoặc gặp tình huống lạ, <em>điểm kiểm soát của con người</em> đặt ở đâu là hợp lí nhất?</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bảng chấm nhanh nhóm trình bày -->
+                        <div class="lg:col-span-5 bg-slate-900 text-white rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <h3 class="font-extrabold text-amber-300 text-sm uppercase"><i class="fa-solid fa-star mr-1"></i> Phiếu chấm nhanh 2 nhóm</h3>
+                                    <button onclick="resetPeerChecks()" class="text-[11px] text-slate-400 hover:text-white underline">Đặt lại</button>
+                                </div>
+                                <div class="space-y-2.5 text-xs">
+                                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/10 border border-white/10 cursor-pointer hover:bg-white/15">
+                                        <input type="checkbox" class="peer-chk accent-emerald-400 w-4 h-4"> Đủ 5 khối kiến trúc &amp; mũi tên phản hồi
+                                    </label>
+                                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/10 border border-white/10 cursor-pointer hover:bg-white/15">
+                                        <input type="checkbox" class="peer-chk accent-emerald-400 w-4 h-4"> Mục tiêu có chỉ số thành công đo được
+                                    </label>
+                                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/10 border border-white/10 cursor-pointer hover:bg-white/15">
+                                        <input type="checkbox" class="peer-chk accent-emerald-400 w-4 h-4"> Dữ liệu khớp công nghệ &amp; tôn trọng riêng tư
+                                    </label>
+                                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/10 border border-white/10 cursor-pointer hover:bg-white/15">
+                                        <input type="checkbox" class="peer-chk accent-emerald-400 w-4 h-4"> Có chốt kiểm soát con người rõ ràng
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-white/10 text-xs text-sky-200">
+                                <i class="fa-solid fa-thumbs-up text-emerald-400 mr-1"></i> Nhận xét &amp; khen ngợi các nhóm có tư duy hệ thống mạch lạc, biết tự điều chỉnh sau khi nghe phản biện!
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- SLIDE 10: ĐÁNH GIÁ CÁ NHÂN & TỔNG KẾT             -->
+                <!-- ================================================= -->
+                <section class="slide-panel flex-col flex-1 p-5 sm:p-8 justify-between bg-gradient-to-br from-slate-50 via-sky-50/40 to-slate-100" data-slide="10">
+                    <!-- Công thức chốt bài -->
+                    <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-5 shadow-xl text-center">
+                        <div class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Công thức ghi nhớ toàn bộ Tiết 11 – Thiết kế hệ thống AI</div>
+                        <div class="text-base sm:text-xl font-black text-white mb-3">
+                            THIẾT KẾ HỆ THỐNG AI =
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs sm:text-sm font-extrabold">
+                            <div class="bg-white/10 rounded-xl p-2.5 border border-sky-400/40 text-sky-200"><i class="fa-solid fa-bullseye mr-1"></i> Mục tiêu rõ</div>
+                            <div class="bg-white/10 rounded-xl p-2.5 border border-indigo-400/40 text-indigo-200"><i class="fa-solid fa-database mr-1"></i> Dữ liệu chuẩn</div>
+                            <div class="bg-white/10 rounded-xl p-2.5 border border-emerald-400/40 text-emerald-200"><i class="fa-solid fa-gears mr-1"></i> Thành phần đồng bộ</div>
+                            <div class="bg-white/10 rounded-xl p-2.5 border border-amber-400/40 text-amber-200"><i class="fa-solid fa-user-shield mr-1"></i> Con người làm chủ</div>
+                        </div>
+                    </div>
+
+                    <!-- Hai nhiệm vụ cuối tiết -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 my-4 flex-1">
+                        <!-- Phiếu vận dụng cá nhân (6 phút) -->
+                        <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-emerald-400 p-5 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+                                        Đánh giá cá nhân • 6 phút
+                                    </span>
+                                    <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-xl">
+                                        <span id="timer-s10" class="font-mono font-extrabold text-sm text-slate-900">06:00</span>
+                                        <button onclick="toggleTimer('s10', 360)" id="btn-timer-s10" class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Chạy</button>
+                                        <button onclick="resetTimer('s10', 360)" class="p-1 text-slate-500 hover:text-slate-800 text-xs"><i class="fa-solid fa-rotate-left"></i></button>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg sm:text-xl font-black text-slate-900 mb-2">Phiếu vận dụng cá nhân – Giải thích mối quan hệ hệ thống</h3>
+                                <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5">
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i>Tóm tắt hệ thống AI nhóm vừa thiết kế &amp; giải thích rõ <strong>3 mối quan hệ ràng buộc</strong> (Mục tiêu → Dữ liệu → Công nghệ → Phản hồi).</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i>Chỉ rõ <strong>1 điểm cần cải thiện thêm</strong> cho bản thiết kế của nhóm sau khi nghe phản biện.</li>
+                                    <li><i class="fa-solid fa-award text-amber-500 mr-1.5"></i>Thu <strong>Sơ đồ A3 nhóm + Phiếu cá nhân</strong> làm minh chứng tối thiểu cho <strong>YCCĐ 11.D1.1</strong>.</li>
+                                </ul>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                                <button onclick="openWorksheetModal('p11d11', false)" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-print"></i> Mở &amp; In Phiếu Cá Nhân (Khổ A4)
+                                </button>
+                                <button onclick="openWorksheetModal('p11d11', true)" class="py-2.5 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm transition">
+                                    <i class="fa-regular fa-eye mr-1"></i> Bản điền mẫu
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Chuẩn bị Tiết 12 (Tiết cuối chương trình) -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-rose-700 bg-rose-100 px-3 py-1 rounded-full">
+                                    Chuẩn bị Tiết 12 – Tiết cuối cùng!
+                                </span>
+                                <h3 class="text-lg font-extrabold text-slate-900 mt-2.5 mb-2">Vận hành &amp; Tối ưu hóa Hệ thống AI</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 mb-3">
+                                    Tiết 12 là tiết tổng kết hành trình 12 tiết Giáo dục AI lớp 11! Các nhóm chuẩn bị sẵn sàng:
+                                </p>
+                                <div class="space-y-2 text-xs">
+                                    <div class="p-2.5 rounded-xl bg-sky-50 text-sky-950 font-semibold"><i class="fa-solid fa-map text-sky-600 mr-1.5"></i>Mang theo <strong>Sơ đồ A3 của nhóm</strong> để chạy mô phỏng luồng vận hành thực tế!</div>
+                                    <div class="p-2.5 rounded-xl bg-rose-50 text-rose-950 font-semibold"><i class="fa-solid fa-bolt text-rose-600 mr-1.5"></i>Sẵn sàng bốc thăm <strong>“Thẻ sự cố bất ngờ”</strong> (mất mạng, thiếu sáng, vật lạ...) để chẩn đoán &amp; tối ưu hóa!</div>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-right text-xs font-extrabold text-sky-700">
+                                Cảm ơn lớp — Hẹn gặp ở Tiết 12 (Về đích)!
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- THANH TIẾN ĐỘ SLIDE PHÍA DƯỚI KHUNG SLIDE -->
+                <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+                    <button onclick="prevSlide()" id="btn-prev" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-chevron-left"></i> <span class="hidden sm:inline">Slide trước</span>
+                    </button>
+
+                    <div class="flex items-center gap-2 flex-1 max-w-md">
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-600 rounded-full transition-all duration-300" style="width: 10%;"></div>
+                        </div>
+                        <span id="slide-counter" class="text-xs sm:text-sm font-extrabold text-slate-700 tabular-nums shrink-0">1 / 10</span>
+                    </div>
+
+                    <button onclick="nextSlide()" id="btn-next" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+                        <span class="hidden sm:inline">Slide tiếp</span> <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- KHUNG LỜI DẪN GIÁO VIÊN (10 ĐOẠN KHỚP TỪNG SLIDE TIẾT 11)       -->
+            <!-- =============================================================== -->
+            <div id="speaker-notes-panel" class="w-full max-w-6xl mt-3 bg-slate-900 border border-amber-500/40 rounded-2xl p-4 shadow-xl transition-all">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">LỜI DẪN GIÁO VIÊN</span>
+                        <span id="notes-slide-title" class="text-xs sm:text-sm font-bold text-amber-200">Slide 1: Trang bìa</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="changeNotesFont(-1)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300" title="Thu nhỏ chữ">A-</button>
+                        <button onclick="changeNotesFont(1)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300" title="Phóng to chữ">A+</button>
+                        <button onclick="copyCurrentNote()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i> Chép lời dẫn
+                        </button>
+                        <button onclick="toggleNotes()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-400 hover:text-white" title="Ẩn khung lời dẫn">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="notes-content" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
+            </div>
+        </main>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL BỘ PHIẾU HỌC TẬP TIẾT 11 CHUẨN KHỔ A4 ĐỂ IN                   -->
+    <!-- =================================================================== -->
+    <div id="worksheet-modal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex-col">
+        <!-- Thanh công cụ phía trên Modal (Ẩn khi in) -->
+        <div id="worksheet-toolbar" class="no-print bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-white">
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="closeWorksheetModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại Slide
+                </button>
+                <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+                    <button onclick="switchWorksheetType('p11d11')" id="tab-ws-p11d11" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold transition">
+                        Phiếu Cá nhân (11.D1.1 – A4)
+                    </button>
+                    <button onclick="switchWorksheetType('group')" id="tab-ws-group" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white text-xs font-bold transition">
+                        Phiếu Nhóm (Khung Blueprint)
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="setWorksheetMode(false)" id="btn-ws-blank" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold transition">
+                    <i class="fa-regular fa-file mr-1"></i> Bản trống để in
+                </button>
+                <button onclick="setWorksheetMode(true)" id="btn-ws-sample" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Bản điền mẫu
+                </button>
+                <button onclick="printWorksheet()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-print"></i> In Phiếu (Khổ A4)
+                </button>
+            </div>
+        </div>
+
+        <!-- Vùng cuộn chứa tờ giấy A4 -->
+        <div id="worksheet-scroll-area" class="flex-1 overflow-y-auto p-4 sm:p-6">
+
+            <!-- =========================================================== -->
+            <!-- PHIẾU 1: PHIẾU VẬN DỤNG CÁ NHÂN TIẾT 11 (YCCĐ 11.D1.1)      -->
+            <!-- =========================================================== -->
+            <div id="sheet-p11d11" class="a4-sheet rounded-lg">
+                <!-- Header -->
+                <div class="flex items-start justify-between border-b-2 border-slate-900 pb-2 mb-2">
+                    <div class="text-[11px] leading-snug">
+                        <div class="font-bold uppercase text-slate-700">Trường THPT: ...................................................</div>
+                        <div class="font-semibold text-slate-600">Môn: Giáo dục Trí tuệ nhân tạo – Lớp 11</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="inline-block px-2.5 py-0.5 rounded border border-slate-900 text-[11px] font-black tracking-wide uppercase bg-sky-100">
+                            Phiếu vận dụng cá nhân – Tiết 11
+                        </div>
+                        <div class="text-[10px] font-semibold text-slate-600 mt-0.5">Minh chứng cá nhân • YCCĐ 11.D1.1</div>
+                    </div>
+                </div>
+
+                <!-- Tiêu đề -->
+                <div class="text-center mb-2">
+                    <h1 class="text-lg font-black uppercase tracking-tight text-slate-900">
+                        GIẢI THÍCH MỐI QUAN HỆ TRONG BẢN THIẾT KẾ HỆ THỐNG AI
+                    </h1>
+                    <p class="text-[11px] italic text-slate-600">
+                        (Bài 11 – Tiết 11: Thiết kế tổng thể một hệ thống AI • Làm việc cá nhân 6 phút • Nộp kèm Sơ đồ A3 nhóm)
+                    </p>
+                </div>
+
+                <!-- Thông tin học sinh -->
+                <div class="grid grid-cols-12 gap-2 bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 mb-2 text-xs">
+                    <div class="col-span-6">
+                        <strong>Họ và tên HS:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank=".........................................................." data-sample="Lê Gia Hân">..........................................................</span>
+                    </div>
+                    <div class="col-span-3">
+                        <strong>Lớp:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="11......." data-sample="11A2">11.......</span>
+                    </div>
+                    <div class="col-span-3">
+                        <strong>Nhóm:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="..........." data-sample="Nhóm 2">...........</span>
+                    </div>
+                    <div class="col-span-12 pt-1 border-t border-slate-200">
+                        <strong>Tên Hệ thống AI nhóm em vừa thiết kế:</strong>
+                        <span class="ws-field text-blue-800 font-bold" data-blank="................................................................................................................" data-sample="Hệ thống AI nhắc nhở đội mũ bảo hiểm & an toàn giao thông cổng trường">................................................................................................................</span>
+                    </div>
+                </div>
+
+                <!-- Phần 1: Giải thích 3 mối quan hệ ràng buộc -->
+                <div class="text-[11.5px] font-black uppercase text-slate-900 mb-1">
+                    Câu 1. Giải thích mối quan hệ ràng buộc giữa các thành phần trong hệ thống của nhóm em (YCCĐ 11.D1.1)
+                </div>
+                <table class="w-full border-collapse border border-slate-800 text-[11px] mb-2">
+                    <thead>
+                        <tr class="bg-slate-900 text-white">
+                            <th class="border border-slate-800 p-1.5 w-[29%] text-left">Mối quan hệ ràng buộc</th>
+                            <th class="border border-slate-800 p-1.5 w-[71%] text-left">Giải thích cụ thể gắn với hệ thống AI của nhóm em</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-slate-800 p-1.5 align-top bg-sky-50/60">
+                                <div class="font-extrabold text-slate-900">1. Mục tiêu → Dữ liệu</div>
+                                <div class="text-[9.5px] text-slate-600">Mục tiêu &amp; tiêu chí thành công quyết định cần thu loại dữ liệu nào? Bảo mật ra sao?</div>
+                            </td>
+                            <td class="border border-slate-800 p-1.5 align-top">
+                                <div class="ws-cell write-lines-sm text-blue-900 font-medium"
+                                     data-blank=""
+                                     data-sample="Mục tiêu phát hiện HS đi xe máy điện không đội mũ bảo hiểm (độ chính xác ≥92%, phản hồi <1 giây) quyết định phải thu 2.500 ảnh cổng trường đủ trời nắng/mưa có gắn 2 nhãn [Đội mũ / Không đội mũ], đồng thời làm mờ khuôn mặt để bảo vệ quyền riêng tư."></div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-800 p-1.5 align-top bg-indigo-50/60">
+                                <div class="font-extrabold text-slate-900">2. Dữ liệu → Công nghệ &amp; Thuật toán</div>
+                                <div class="text-[9.5px] text-slate-600">Vì sao loại dữ liệu trên đòi hỏi chọn công nghệ &amp; thuật toán AI tương ứng?</div>
+                            </td>
+                            <td class="border border-slate-800 p-1.5 align-top">
+                                <div class="ws-cell write-lines-sm text-blue-900 font-medium"
+                                     data-blank=""
+                                     data-sample="Vì dữ liệu đầu vào là khung hình video từ camera và đã có sẵn 2 nhãn đáp án mẫu nên hệ thống chọn công nghệ Thị giác máy tính kết hợp Mạng nơ-ron Phân lớp (Classification) để nhận diện nhanh."></div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-800 p-1.5 align-top bg-emerald-50/60">
+                                <div class="font-extrabold text-slate-900">3. Đầu ra &amp; Phản hồi → Mục tiêu</div>
+                                <div class="text-[9.5px] text-slate-600">Đầu ra hành động gì? Con người kiểm soát &amp; cải tiến hệ thống ra sao?</div>
+                            </td>
+                            <td class="border border-slate-800 p-1.5 align-top">
+                                <div class="ws-cell write-lines-sm text-blue-900 font-medium"
+                                     data-blank=""
+                                     data-sample="Đầu ra phát loa nhắc nhở thân thiện & bật đèn báo tại cổng. Đội cờ đỏ và thầy phụ trách giám sát trực tiếp: khi AI nhận nhầm mũ lưỡi trai thành mũ bảo hiểm, thầy bấm nút ghi nhận lỗi để bổ sung ảnh huấn luyện lại cho đạt tiêu chí ≥92%."></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Câu 2: Tự đánh giá theo Checklist & Đề xuất hoàn thiện -->
+                <div class="text-[11.5px] font-black uppercase text-slate-900 mb-1">
+                    Câu 2. Rà soát theo Checklist 4 tiêu chí &amp; Đề xuất 01 cải thiện sau khi nghe phản biện
+                </div>
+                <div class="border border-slate-800 rounded-lg p-2 mb-2 text-[11px] space-y-1.5">
+                    <div>
+                        <strong>Checklist rà soát (☑):</strong>
+                        <span class="ml-1 ws-field font-semibold" data-blank="☐ Logic 5 khối   ☐ Đạo đức & Quyền dữ liệu   ☐ Bền vững & Công bằng   ☐ Con người kiểm soát" data-sample="☑ Logic 5 khối   ☑ Đạo đức & Quyền dữ liệu   ☑ Bền vững & Công bằng   ☑ Con người kiểm soát">☐ Logic 5 khối &nbsp; ☐ Đạo đức &amp; Quyền dữ liệu &nbsp; ☐ Bền vững &amp; Công bằng &nbsp; ☐ Con người kiểm soát</span>
+                    </div>
+                    <div>
+                        <strong>Điểm em muốn hoàn thiện thêm cho Sơ đồ A3 trước Tiết 12:</strong>
+                        <div class="ws-cell write-lines-xs text-blue-900 font-medium"
+                             data-blank=""
+                             data-sample="Bổ sung thêm đèn chiếu sáng nhẹ ở mái cổng trường để camera vẫn chụp rõ vào sáng sớm trời mưa mù và quy định tự động xóa ảnh sau 24 giờ."></div>
+                    </div>
+                </div>
+
+                <!-- RUBRIC ĐÁNH GIÁ NHANH CỦA GIÁO VIÊN -->
+                <div class="border-t-2 border-dashed border-slate-400 pt-1.5">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="text-[10.5px] font-black uppercase text-slate-800">Phần dành cho Giáo viên – Rubric đánh giá Tiết 11 (YCCĐ 11.D1.1)</div>
+                        <div class="text-[10.5px] font-bold text-slate-700">Kết quả: ☐ Mức Đạt &nbsp;&nbsp; ☐ Mức Tốt</div>
+                    </div>
+                    <table class="w-full border-collapse border border-slate-400 text-[9.5px]">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-800">
+                                <th class="border border-slate-400 p-1 text-left w-[25%]">Tiêu chí đánh giá</th>
+                                <th class="border border-slate-400 p-1 text-left w-[33%]">Mức Đạt (Cơ bản)</th>
+                                <th class="border border-slate-400 p-1 text-left w-[34%]">Mức Tốt (Nâng cao)</th>
+                                <th class="border border-slate-400 p-1 text-center w-[8%]">Đ/T</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border border-slate-400 p-1 font-bold">1. Kiến trúc tổng thể A3 (11.D1.1)</td>
+                                <td class="border border-slate-400 p-1">Thể hiện đủ 4–5 khối cơ bản của hệ thống AI.</td>
+                                <td class="border border-slate-400 p-1">Đủ 5 khối chặt chẽ, có tiêu chí đo được &amp; mũi tên phản hồi cải tiến.</td>
+                                <td class="border border-slate-400 p-1 text-center">☐</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-400 p-1 font-bold">2. Giải thích mối quan hệ (Câu 1)</td>
+                                <td class="border border-slate-400 p-1">Giải thích cơ bản liên hệ giữa mục tiêu, dữ liệu và công nghệ.</td>
+                                <td class="border border-slate-400 p-1">Lập luận sắc nét cả 3 chiều ràng buộc, chọn đúng thuật toán khớp dữ liệu.</td>
+                                <td class="border border-slate-400 p-1 text-center">☐</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-400 p-1 font-bold">3. Đạo đức, An toàn &amp; Kiểm soát</td>
+                                <td class="border border-slate-400 p-1">Nêu được ít nhất 1 chốt kiểm soát con người hoặc bảo mật.</td>
+                                <td class="border border-slate-400 p-1">Tích hợp trọn vẹn quyền riêng tư, bền vững &amp; đề xuất cải tiến rất khả thi.</td>
+                                <td class="border border-slate-400 p-1 text-center">☐</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="mt-1.5 text-[10px] text-slate-700">
+                        <strong>Nhận xét của giáo viên:</strong> .................................................................................................................................................................................
+                    </div>
+                </div>
+            </div>
+
+            <!-- =========================================================== -->
+            <!-- PHIẾU 2: PHIẾU KHUNG BLUEPRINT NHÓM (SLIDE 8 – IN A4/A3)    -->
+            <!-- =========================================================== -->
+            <div id="sheet-group" class="a4-sheet rounded-lg hidden">
+                <div class="flex items-start justify-between border-b-2 border-slate-900 pb-2 mb-2.5">
+                    <div class="text-[11px] leading-snug">
+                        <div class="font-bold uppercase text-slate-700">Trường THPT: ...................................................</div>
+                        <div class="font-semibold text-slate-600">Môn: Giáo dục Trí tuệ nhân tạo – Lớp 11</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="inline-block px-2.5 py-0.5 rounded border border-slate-900 text-[11px] font-black tracking-wide uppercase bg-amber-100">
+                            Bản thiết kế nhóm – Tiết 11 (Giữ dùng Tiết 12!)
+                        </div>
+                        <div class="text-[10px] font-semibold text-slate-600 mt-0.5">Thiết kế 11 phút • Phóng A3 hoặc dùng trực tiếp A4</div>
+                    </div>
+                </div>
+
+                <div class="text-center mb-2.5">
+                    <h1 class="text-lg font-black uppercase tracking-tight text-slate-900">
+                        SƠ ĐỒ THIẾT KẾ TỔNG THỂ HỆ THỐNG AI (5 THÀNH PHẦN)
+                    </h1>
+                    <p class="text-[11px] italic text-slate-600">
+                        (Đề tài: ① ATGT cổng trường • ② Gợi ý sách thư viện • ③ Chăm sóc vườn cây trường • ④ Đề tài tự chọn)
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-12 gap-2 bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 mb-2.5 text-xs">
+                    <div class="col-span-3"><strong>Nhóm:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="..........." data-sample="Nhóm 2">...........</span></div>
+                    <div class="col-span-3"><strong>Lớp:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="11......." data-sample="11A2">11.......</span></div>
+                    <div class="col-span-6"><strong>Thành viên:</strong> <span class="ws-field text-blue-800 font-semibold" data-blank="..............................................." data-sample="Gia Hân, Minh Khôi, Tuấn Kiệt, Bảo Anh">...............................................</span></div>
+                    <div class="col-span-12 pt-1 border-t border-slate-200">
+                        <strong>Tên hệ thống AI thiết kế:</strong>
+                        <span class="ws-field text-blue-800 font-bold" data-blank=".................................................................................................................." data-sample="Hệ thống AI chăm sóc & tưới tiêu tự động vườn cây trường học (SmartGarden 11)">..................................................................................................................</span>
+                    </div>
+                </div>
+
+                <!-- Sơ đồ 4 khối xuôi (2x2 có mũi tên) + Khối 5 phản hồi phía dưới -->
+                <div class="grid grid-cols-2 gap-2.5 mb-2.5 text-[11px]">
+                    <div class="border-2 border-slate-800 rounded-xl p-2 bg-sky-50/40">
+                        <div class="font-black text-sky-900 uppercase mb-1">1. Mục tiêu &amp; Tiêu chí thành công ➔</div>
+                        <div class="ws-cell write-lines-md text-blue-900 font-medium"
+                             data-blank=""
+                             data-sample="• Mục tiêu: Tự động tưới nước hợp lí cho vườn cây trường học & cảnh báo sớm sâu bệnh lá cây.
+• Tiêu chí: Tiết kiệm ≥25% lượng nước tưới; độ chính xác cảnh báo khô hạn ≥95%; dễ dùng cho tổ trực nhật."></div>
+                    </div>
+                    <div class="border-2 border-slate-800 rounded-xl p-2 bg-indigo-50/40">
+                        <div class="font-black text-indigo-900 uppercase mb-1">2. Dữ liệu (Đầu vào &amp; Huấn luyện) ➔</div>
+                        <div class="ws-cell write-lines-md text-blue-900 font-medium"
+                             data-blank=""
+                             data-sample="• Dữ liệu cảm biến: Độ ẩm đất, nhiệt độ, ánh sáng theo giờ và dự báo mưa.
+• Dữ liệu ảnh: 1.500 ảnh lá cây khỏe / bị sâu bệnh trong vườn (chỉ dữ liệu môi trường, không chứa thông tin cá nhân)."></div>
+                    </div>
+                    <div class="border-2 border-slate-800 rounded-xl p-2 bg-violet-50/40">
+                        <div class="font-black text-violet-900 uppercase mb-1">3. Công nghệ &amp; Mô hình AI (Xử lí) ➔</div>
+                        <div class="ws-cell write-lines-md text-blue-900 font-medium"
+                             data-blank=""
+                             data-sample="• Công nghệ: Cảm biến độ ẩm/nhiệt độ + Thị giác máy tính (camera chụp lá).
+• Thuật toán: Mô hình dự báo ngưỡng tưới tối ưu + Mạng nơ-ron phân lớp lá cây [Khỏe / Bị sâu bệnh]."></div>
+                    </div>
+                    <div class="border-2 border-slate-800 rounded-xl p-2 bg-emerald-50/40">
+                        <div class="font-black text-emerald-900 uppercase mb-1">4. Đầu ra &amp; Tương tác người dùng ↓</div>
+                        <div class="ws-cell write-lines-md text-blue-900 font-medium"
+                             data-blank=""
+                             data-sample="• Tự động mở van tưới nhỏ giọt đúng lưu lượng khi đất khô và trời không mưa.
+• Gửi cảnh báo sâu bệnh kèm ảnh chụp lá lên màn hình/ứng dụng cho CLB Sinh học và bác bảo vệ."></div>
+                    </div>
+                </div>
+
+                <!-- Khối 5: Phản hồi & Kiểm soát con người -->
+                <div class="border-2 border-slate-900 rounded-xl p-2.5 bg-amber-50/60 mb-2.5 text-[11px]">
+                    <div class="font-black text-amber-950 uppercase mb-1">5. Phản hồi &amp; Điểm kiểm soát của con người (↺ Quay về Khối 2 &amp; Khối 3)</div>
+                    <div class="ws-cell write-lines-sm text-blue-900 font-medium"
+                         data-blank=""
+                         data-sample="• Nút công tắc ngắt bơm thủ công dự phòng ngay tại vườn (Human-on-the-loop) khi hỏng cảm biến hoặc có sự cố rò rỉ nước.
+• Định kì cuối tuần, CLB Sinh học đối chiếu tình trạng cây thật, bấm “Báo chẩn đoán sai” nếu AI nhận nhầm lá vàng sinh lí thành sâu bệnh để cập nhật dữ liệu huấn luyện."></div>
+                </div>
+
+                <!-- Checklist 4 tiêu chí & Không gian chờ Tiết 12 -->
+                <div class="grid grid-cols-12 gap-2 text-[10.5px]">
+                    <div class="col-span-7 border border-slate-400 rounded-lg p-2 bg-slate-50">
+                        <div class="font-black text-slate-900 mb-1">Tự kiểm tra theo Checklist 4 tiêu chí:</div>
+                        <div>☐ Logic 5 khối khớp nhau &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ☐ Đạo đức &amp; quyền dữ liệu</div>
+                        <div>☐ Bền vững (gọn nhẹ, tiết kiệm) &nbsp; ☐ Có điểm kiểm soát con người</div>
+                    </div>
+                    <div class="col-span-5 border border-dashed border-rose-500 rounded-lg p-2 bg-rose-50/50 text-rose-950">
+                        <div class="font-black uppercase text-[10px] text-rose-700">Dành cho Tiết 12:</div>
+                        <div>Thẻ sự cố bốc thăm: .......................................</div>
+                        <div>Mã nhóm lưu trữ: ............................................</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- JAVASCRIPT: ĐIỀU KHIỂN 10 SLIDE, LỜI DẪN, TƯƠNG TÁC & IN PHIẾU A4   -->
+    <!-- =================================================================== -->
+    <script>
+        /* -------------------------------------------------------------------
+         * DỮ LIỆU 10 ĐOẠN LỜI DẪN GIÁO VIÊN (KHỚP 10 SLIDE TỆP TIẾT 11)
+         * ------------------------------------------------------------------- */
+        const SLIDES_META = [
+            {
+                num: 1,
+                title: "Slide 1: Trang bìa – Bài 11: Thiết kế hệ thống AI",
+                note: "Chào lớp. Hôm nay chúng ta chính thức mở đầu Mạch cuối cùng của chương trình Giáo dục AI lớp 11 — Mạch D: Thiết kế hệ thống AI — với Tiết 11 – Bài 11: Thiết kế tổng thể một hệ thống AI! Đây là tiết học tổng hợp toàn bộ kiến thức từ Tiết 1 đến Tiết 10 (quy trình an toàn, quyền kiểm soát, bền vững, quyền dữ liệu, đạo đức, công nghệ AI và thuật toán) để chính tay các em thiết kế một hệ thống AI hoàn chỉnh. Thông điệp mở đầu: “Một hệ thống AI tốt bắt đầu từ mục tiêu đúng, dữ liệu sạch và sự liên kết chặt chẽ giữa mọi thành phần.”"
+            },
+            {
+                num: 2,
+                title: "Slide 2: Mục tiêu bài học (YCCĐ 11.D1.1)",
+                note: "Tiết học hôm nay bám sát yêu cầu cần đạt 11.D1.1 với ba mục tiêu cụ thể. Thứ nhất, trình bày được các bước chính khi thiết kế và vận hành tổng thể một hệ thống AI. Thứ hai, xác định được mục tiêu, tiêu chí thành công, dữ liệu và các thành phần cần thiết của hệ thống. Thứ ba, thể hiện và giải thích được mối quan hệ logic giữa mục tiêu, dữ liệu, xử lí, đầu ra và phản hồi qua sơ đồ tổng thể. Cuối giờ, chúng ta thu hai minh chứng: Sơ đồ A3 của nhóm (giữ lại cho Tiết 12) và Phiếu vận dụng cá nhân."
+            },
+            {
+                num: 3,
+                title: "Slide 3: Khởi động – 'Một mô hình AI có phải là cả hệ thống AI?'",
+                note: "Mở đầu bằng tình huống rất gần gũi: nhà trường muốn làm một “Thùng rác thông minh tự phân loại rác tái chế” đặt ở sân trường. Đặt câu hỏi cho lớp suy nghĩ nhanh 2 phút: nếu ta mới chỉ có mỗi mô hình AI nhận diện ảnh chai nhựa trên máy tính, liệu thùng rác đã tự hoạt động được chưa? Chắc chắn là chưa! Vậy cần lắp thêm những bộ phận nào? (Giáo viên bấm lắp từng bộ phận trên màn hình theo câu trả lời của học sinh): Camera chụp ảnh, Kho ảnh rác huấn luyện, Bộ điều khiển mở nắp, Màn hình thông báo và Người kiểm tra bảo trì! Chốt ý cốt lõi: Mô hình AI chỉ là “bộ não” — còn Hệ thống AI là tổng thể hoàn chỉnh để giải quyết bài toán thực tế!"
+            },
+            {
+                num: 4,
+                title: "Slide 4: Kiến trúc tổng thể 5 thành phần của một Hệ thống AI",
+                note: "Tổng quát hóa từ ví dụ thùng rác thông minh, mọi hệ thống AI hoàn chỉnh đều gồm 5 thành phần chuẩn trên màn hình. Khối 1: Mục tiêu & Tiêu chí thành công (giải quyết gì, cho ai, đo hiệu quả bằng chỉ số nào). Khối 2: Dữ liệu đầu vào & huấn luyện (loại dữ liệu, nguồn thu, đa dạng, riêng tư). Khối 3: Công nghệ & Mô hình AI (CV, NLP, Cảm biến + Phân lớp, Phân cụm, ANN). Khối 4: Đầu ra & Tương tác người dùng (hiển thị, cảnh báo, điều khiển thiết bị). Và Khối 5 vô cùng quan trọng: Phản hồi & Kiểm soát của con người — có mũi tên vòng quay ngược về Khối 2 và Khối 3 để cải tiến liên tục! (Giáo viên bấm “Chạy luồng 1→4 & Vòng phản hồi 5↺”). Đây chính là khung chuẩn để các nhóm vẽ Sơ đồ A3!"
+            },
+            {
+                num: 5,
+                title: "Slide 5: Mối quan hệ ràng buộc giữa Mục tiêu – Dữ liệu – Thành phần",
+                note: "Khi thiết kế hệ thống AI, 5 thành phần không đứng rời rạc mà ràng buộc chặt chẽ nhau như tam giác hai chiều trên màn hình, bao quanh bởi vòng Con người kiểm soát. Thứ nhất, Mục tiêu quyết định Dữ liệu (cần thu dữ liệu gì, nhãn nào, tránh thu thừa lộ riêng tư hoặc thu thiếu gây sai lệch). Thứ hai, Dữ liệu quyết định Công nghệ và Mô hình (ảnh dùng CV/ANN; văn bản dùng NLP; có nhãn sẵn dùng Phân lớp; chưa nhãn dùng Phân cụm). Thứ ba, Đầu ra và Phản hồi đối chiếu ngược lại Mục tiêu để điều chỉnh. Kiểm tra nhanh lớp câu hỏi ở góc dưới: “Nếu mục tiêu là phân loại rác ướt & rác khô nhưng dữ liệu chỉ toàn ảnh chai nhựa sạch thì hệ thống sẽ ra sao?” → Chắc chắn phân loại sai hàng loạt vì dữ liệu bị lệch hoàn toàn so với mục tiêu!"
+            },
+            {
+                num: 6,
+                title: "Slide 6: Ví dụ mẫu – Bản thiết kế 'Thùng rác AI phân loại rác trường học'",
+                note: "Đây là Bản thiết kế mẫu trình bày gọn đẹp trên 1 trang để các nhóm hình dung chuẩn sản phẩm A3 cần đạt. Giáo viên chỉ rõ sự khớp nối logic giữa 4 phần (bấm từng khối trên màn hình): Mục tiêu phân loại đúng 3 nhóm rác (Nhựa/Giấy/Hữu cơ) với độ chính xác ≥ 90%, xử lí < 2 giây → khớp ngay với Dữ liệu 3.000 ảnh rác thực tế tại trường đủ góc chụp, ánh sáng, cả rác bị móp → khớp với Công nghệ Cảm biến + Thị giác máy tính + Mạng nơ-ron phân lớp 3 nhóm → khớp với Đầu ra động cơ mở đúng ngăn + màn hình hướng dẫn và nút “Báo phân loại sai” để tổ trực nhật & thầy cô cập nhật dữ liệu!"
+            },
+            {
+                num: 7,
+                title: "Slide 7: Checklist kiểm tra chất lượng một Bản thiết kế Hệ thống AI",
+                note: "Trước khi bắt tay vẽ Sơ đồ A3, các nhóm hãy ghi nhớ Bảng Checklist 4 dấu tick xanh lá kết nối toàn bộ kiến thức từ Tiết 1 tới Tiết 10. Tick 1 – Logic: Mục tiêu, Dữ liệu, Công nghệ, Đầu ra đã khớp nhau chưa? Tick 2 – Đạo đức & Quyền dữ liệu: Có thu thừa thông tin cá nhân không? Có xin phép người dùng không? Tick 3 – Bền vững & Công bằng: Thiết bị có gọn nhẹ, tiết kiệm năng lượng và mọi đối tượng đều dễ dùng không? Tick 4 – Quyền kiểm soát con người: Khi AI xử lí sai hoặc không chắc chắn, con người can thiệp ở đâu? Nhắc các nhóm tự rà soát đủ 4 dấu tick này trước khi nộp sơ đồ A3!"
+            },
+            {
+                num: 8,
+                title: "Slide 8: Thực hành nhóm (11 phút) – Thiết kế Sơ đồ tổng thể Hệ thống AI (A3)",
+                note: "Bây giờ bước vào phần thực hành trọng tâm trong 11 phút! Mỗi nhóm chọn 01 trong 4 đề tài trên màn hình: (1) Hệ thống AI nhắc nhở an toàn giao thông cổng trường, (2) Hệ thống AI gợi ý sách & quản lí thư viện, (3) Hệ thống AI chăm sóc vườn cây trường học, hoặc (4) Đề tài tự chọn từ ý tưởng chuẩn bị ở nhà. Trên giấy A3, các nhóm vẽ sơ đồ đủ 5 khối + mũi tên liên kết thuận và phản hồi + ghi rõ tiêu chí thành công và điểm kiểm soát con người. (Trong 11 phút, giáo viên đi quanh lớp hỗ trợ các nhóm kiểm tra sự tương thích giữa Dữ liệu và Công nghệ). Nhắc cực kỹ ô màu đỏ: GIỮ LẠI Sơ đồ A3 này để chạy thử mô phỏng sự cố ở Tiết 12!"
+            },
+            {
+                num: 9,
+                title: "Slide 9: Thuyết trình & Phản biện nhanh Bản thiết kế (2 phút/nhóm)",
+                note: "Hết 11 phút thiết kế. Thầy/cô mời 2 nhóm lên bảng giới thiệu nhanh Sơ đồ tổng thể A3 của nhóm mình (mỗi nhóm tối đa 2 phút, dùng đồng hồ trên màn hình). Trong khi nhóm bạn trình bày, các nhóm còn lại lắng nghe kỹ và chọn 1 trong 3 câu hỏi phản biện gợi ý trên slide để đặt câu hỏi: về tính đa dạng và quyền riêng tư của dữ liệu, về độ phù hợp giữa công nghệ chọn với loại dữ liệu, và về vị trí đặt điểm kiểm soát con người. Sau phần phản biện, thầy/cô nhận xét nhanh và khen ngợi các nhóm có tư duy hệ thống mạch lạc."
+            },
+            {
+                num: 10,
+                title: "Slide 10: Đánh giá cá nhân & Tổng kết Tiết 11",
+                note: "Trong 6 phút cuối giờ, mỗi em hoàn thành độc lập Phiếu vận dụng cá nhân: giải thích bằng lời của mình mối quan hệ ràng buộc giữa Mục tiêu – Dữ liệu – Công nghệ – Phản hồi trong chính hệ thống AI nhóm vừa thiết kế, và đề xuất 1 điểm hoàn thiện thêm sau phần phản biện. Hết giờ, tổ trưởng thu Sơ đồ A3 của nhóm (ghi rõ tên nhóm để dùng lại Tiết 12) cùng Phiếu vận dụng cá nhân nộp cho thầy/cô làm minh chứng tối thiểu cho YCCĐ 11.D1.1. Chốt lại công thức Tiết 11: Thiết kế hệ thống AI = Mục tiêu rõ + Dữ liệu chuẩn + Thành phần đồng bộ + Con người làm chủ. Chuẩn bị cho Tiết 12 — tiết cuối cùng: sẵn sàng đưa Sơ đồ A3 vào “Thử thách sự cố” để vận hành và tối ưu hóa! Cảm ơn lớp!"
+            }
+        ];
+
+        /* Gợi ý khớp nối cho từng khối trong Bản thiết kế mẫu (Slide 6) */
+        const BP_LOGIC_TEXT = {
+            1: '<strong>Khối 1 (Mục tiêu ≥90%, &lt;2s):</strong> Vì có 3 nhóm rác cố định (Nhựa/Giấy/Hữu cơ) → quy định ngay ở Khối 2 phải thu đủ ảnh của đúng 3 nhãn này!',
+            2: '<strong>Khối 2 (3.000 ảnh rác thực tế, có cả rác móp, không chụp mặt HS):</strong> Đầu vào là ảnh đã gán sẵn 3 nhãn → quy định Khối 3 dùng Thị giác máy tính + Phân lớp!',
+            3: '<strong>Khối 3 (Cảm biến + CV + Mạng nơ-ron phân lớp 3 nhóm):</strong> Đủ gọn nhẹ để xử lí dưới 2 giây và truyền tín hiệu mở đúng ngăn sang Khối 4!',
+            4: '<strong>Khối 4 &amp; 5 (Động cơ mở ngăn + Nút “Báo phân loại sai”):</strong> Giúp đo xem thực tế có đạt ≥90% không và gom ảnh sai quay về Khối 2 huấn luyện lại!'
+        };
+
+        /* Gợi ý khởi đầu nhanh cho 4 đề tài nhóm (Slide 8) */
+        const TOPIC_HINTS = {
+            1: '<strong>Gợi ý Đề tài 1 (ATGT cổng trường):</strong> Dữ liệu = Ảnh/video cổng trường gắn nhãn [Đội mũ / Không đội mũ] (nhớ làm mờ khuôn mặt bảo vệ riêng tư!) → Công nghệ = Thị giác máy tính + Phân lớp → Đầu ra = Loa nhắc nhở thân thiện + Đội cờ đỏ kiểm soát.',
+            2: '<strong>Gợi ý Đề tài 2 (Thư viện thông minh):</strong> Dữ liệu = Lịch sử mượn sách &amp; từ khóa quan tâm (ẩn danh mã HS) → Công nghệ = Phân cụm (gom nhóm gu đọc) + NLP/Chatbot tra cứu sách → Đầu ra = Danh sách sách gợi ý + Thủ thư kiểm duyệt nội dung.',
+            3: '<strong>Gợi ý Đề tài 3 (Vườn cây trường học):</strong> Dữ liệu = Độ ẩm đất, nhiệt độ, ánh sáng + ảnh lá cây khỏe/sâu bệnh → Công nghệ = Cảm biến + Thị giác máy tính → Đầu ra = Tự động bật van tưới + Công tắc ngắt tay dự phòng của bác bảo vệ/CLB Sinh học.',
+            4: '<strong>Gợi ý Đề tài 4 (Tự chọn của nhóm):</strong> Xuất phát từ 1 vấn đề thật ở trường/địa phương (VD: quản lí điện phòng học, hỗ trợ học sinh tìm đồ thất lạc, cảnh báo ngập sân trường...) — nhớ kiểm tra kỹ xem loại dữ liệu có khớp công nghệ AI chọn không nhé!'
+        };
+
+        let currentSlide = 1;
+        const totalSlides = SLIDES_META.length;
+        let notesVisible = true;
+        let notesFontSize = 15;
+        const timers = {};
+        let currentWorksheetType = 'p11d11';
+        let currentWorksheetSample = false;
+
+        const assembledParts = new Set();
+        let archStep = 0;
+
+        /* -------------------------------------------------------------------
+         * KHỞI TẠO ỨNG DỤNG
+         * ------------------------------------------------------------------- */
+        function initApp() {
+            renderDrawerList();
+            goToSlide(1);
+            setupTouchSwipe();
+        }
+
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900 border-sky-500 text-white',
+                success: 'bg-emerald-700 border-emerald-400 text-white',
+                warning: 'bg-amber-600 border-amber-300 text-white',
+                danger: 'bg-rose-700 border-rose-400 text-white'
+            };
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${message}</span>`;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        function renderDrawerList() {
+            const container = document.getElementById('drawer-list');
+            container.innerHTML = SLIDES_META.map(s => `
+                <button onclick="goToSlide(${s.num}); toggleDrawer();" id="drawer-item-${s.num}"
+                    class="w-full text-left px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex items-start gap-2.5 text-slate-300 hover:bg-slate-800">
+                    <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs flex items-center justify-center shrink-0">${s.num}</span>
+                    <span class="leading-snug">${s.title.replace(/^Slide \d+:\s*/, '')}</span>
+                </button>
+            `).join('');
+        }
+
+        function goToSlide(num) {
+            if (num < 1 || num > totalSlides) return;
+            currentSlide = num;
+
+            document.querySelectorAll('.slide-panel').forEach(el => {
+                el.classList.toggle('active', Number(el.dataset.slide) === currentSlide);
+            });
+
+            document.getElementById('slide-counter').textContent = `${currentSlide} / ${totalSlides}`;
+            document.getElementById('progress-bar').style.width = `${(currentSlide / totalSlides) * 100}%`;
+            document.getElementById('btn-prev').disabled = currentSlide === 1;
+            document.getElementById('btn-next').disabled = currentSlide === totalSlides;
+
+            const meta = SLIDES_META[currentSlide - 1];
+            document.getElementById('notes-slide-title').textContent = meta.title;
+            document.getElementById('notes-content').textContent = meta.note;
+
+            SLIDES_META.forEach(s => {
+                const item = document.getElementById(`drawer-item-${s.num}`);
+                if (!item) return;
+                if (s.num === currentSlide) {
+                    item.classList.add('bg-sky-600/25', 'text-white', 'border', 'border-sky-500/40');
+                    item.classList.remove('text-slate-300');
+                } else {
+                    item.classList.remove('bg-sky-600/25', 'text-white', 'border', 'border-sky-500/40');
+                    item.classList.add('text-slate-300');
+                }
+            });
+        }
+
+        function nextSlide() { goToSlide(currentSlide + 1); }
+        function prevSlide() { goToSlide(currentSlide - 1); }
+
+        function toggleDrawer() {
+            const drawer = document.getElementById('slide-drawer');
+            const backdrop = document.getElementById('slide-drawer-backdrop');
+            const isOpen = !drawer.classList.contains('-translate-x-full');
+            drawer.classList.toggle('-translate-x-full', isOpen);
+            backdrop.classList.toggle('hidden', isOpen);
+        }
+
+        function toggleNotes() {
+            notesVisible = !notesVisible;
+            const panel = document.getElementById('speaker-notes-panel');
+            const btn = document.getElementById('btn-toggle-notes');
+            panel.classList.toggle('hidden', !notesVisible);
+            if (notesVisible) {
+                btn.classList.add('bg-amber-500/20', 'border-amber-400/40', 'text-amber-300');
+                btn.classList.remove('bg-slate-800', 'border-slate-700', 'text-slate-400');
+            } else {
+                btn.classList.remove('bg-amber-500/20', 'border-amber-400/40', 'text-amber-300');
+                btn.classList.add('bg-slate-800', 'border-slate-700', 'text-slate-400');
+            }
+        }
+
+        function changeNotesFont(delta) {
+            notesFontSize = Math.max(12, Math.min(24, notesFontSize + delta * 2));
+            document.getElementById('notes-content').style.fontSize = notesFontSize + 'px';
+        }
+
+        function copyCurrentNote() {
+            try {
+                const text = SLIDES_META[currentSlide - 1].note;
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(`Đã sao chép lời dẫn Slide ${currentSlide}`, 'success');
+            } catch (e) {
+                showToast('Không thể sao chép tự động trên trình duyệt này.', 'warning');
+            }
+        }
+
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                    document.getElementById('fullscreen-icon').className = 'fa-solid fa-compress';
+                } else {
+                    document.exitFullscreen();
+                    document.getElementById('fullscreen-icon').className = 'fa-solid fa-expand';
+                }
+            } catch (e) {
+                showToast('Trình duyệt đang hạn chế chế độ toàn màn hình.', 'warning');
+            }
+        }
+
+        /* -------------------------------------------------------------------
+         * CÁC TƯƠNG TÁC TRÊN SLIDE TIẾT 11
+         * ------------------------------------------------------------------- */
+
+        function toggleCardFocus(el) {
+            el.classList.toggle('ring-4');
+            el.classList.toggle('ring-sky-400/50');
+            el.classList.toggle('-translate-y-1');
+        }
+
+        /* Slide 3: Lắp ghép 5 bộ phận cho Thùng rác thông minh */
+        function toggleBinPart(id, btn) {
+            const tag = btn.querySelector('.part-tag');
+            if (assembledParts.has(id)) {
+                assembledParts.delete(id);
+                btn.classList.remove('border-emerald-500', 'bg-emerald-50');
+                btn.classList.add('border-slate-200', 'bg-slate-50');
+                tag.className = 'part-tag px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black shrink-0';
+                tag.textContent = '+ LẮP';
+            } else {
+                assembledParts.add(id);
+                btn.classList.remove('border-slate-200', 'bg-slate-50');
+                btn.classList.add('border-emerald-500', 'bg-emerald-50');
+                tag.className = 'part-tag px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black shrink-0';
+                tag.textContent = '✓ ĐÃ LẮP';
+            }
+            updateBinStatus();
+        }
+
+        function updateBinStatus() {
+            const count = assembledParts.size;
+            const box = document.getElementById('bin-core-box');
+            const ico = document.getElementById('bin-core-ico');
+            const cnt = document.getElementById('bin-part-count');
+            const msg = document.getElementById('bin-status-msg');
+
+            if (count === 5) {
+                box.className = 'w-32 h-32 rounded-3xl bg-emerald-500/25 border-2 border-emerald-400 flex flex-col items-center justify-center transition-all duration-300 shadow-lg scale-105';
+                ico.className = 'fa-solid fa-recycle text-4xl text-emerald-300 mb-1 animate-spin';
+                ico.style.animationDuration = '6s';
+                cnt.className = 'text-[10px] text-emerald-200 font-black mt-0.5';
+                cnt.textContent = 'ĐỦ 5/5 BỘ PHẬN ✓';
+                msg.className = 'bg-emerald-500/25 border border-emerald-400/50 rounded-xl p-2.5 text-xs text-emerald-200 font-bold';
+                msg.textContent = '✓ HỆ THỐNG AI HOÀN CHỈNH – SẴN SÀNG HOẠT ĐỘNG TẠI SÂN TRƯỜNG!';
+                showToast('Chính xác! Mô hình AI cần đủ 5 bộ phận mới thành Hệ thống AI hoàn chỉnh!', 'success');
+            } else {
+                box.className = 'w-32 h-32 rounded-3xl bg-white/10 border-2 border-dashed border-amber-400 flex flex-col items-center justify-center transition-all duration-300';
+                ico.className = 'fa-solid fa-recycle text-4xl text-amber-300 mb-1';
+                ico.style.animationDuration = '';
+                cnt.className = 'text-[10px] text-amber-300 font-bold mt-0.5';
+                cnt.textContent = `Còn thiếu ${5 - count} bộ phận!`;
+                msg.className = 'bg-rose-500/20 border border-rose-400/40 rounded-xl p-2.5 text-xs text-rose-200 font-bold';
+                msg.textContent = `✕ CHƯA THỂ HOẠT ĐỘNG! Đã lắp ${count}/5 bộ phận — hãy lắp đủ để hệ thống chạy thật!`;
+            }
+        }
+
+        function assembleAllBinParts() {
+            document.querySelectorAll('.bin-part-btn').forEach((btn, i) => {
+                if (!assembledParts.has(i + 1)) toggleBinPart(i + 1, btn);
+            });
+        }
+
+        function resetBinParts() {
+            document.querySelectorAll('.bin-part-btn').forEach((btn, i) => {
+                if (assembledParts.has(i + 1)) toggleBinPart(i + 1, btn);
+            });
+        }
+
+        /* Slide 4: Chạy luồng kiến trúc 5 thành phần */
+        const ARCH_MSGS = {
+            1: '<strong>Khối 1 (Mục tiêu &amp; Tiêu chí):</strong> Xác định rõ giải quyết bài toán nào, cho ai và đo thành công bằng con số cụ thể!',
+            2: '<strong>Khối 2 (Dữ liệu):</strong> Thu thập dữ liệu sạch, đa dạng, đúng nhãn mục tiêu và tuyệt đối bảo vệ quyền riêng tư.',
+            3: '<strong>Khối 3 (Công nghệ &amp; Mô hình AI):</strong> Chọn đúng công nghệ (CV, NLP, Cảm biến...) và thuật toán tương thích với dữ liệu.',
+            4: '<strong>Khối 4 (Đầu ra &amp; Tương tác):</strong> Hiển thị kết quả dễ hiểu, phát cảnh báo hoặc điều khiển thiết bị hành động.',
+            5: '<strong>Khối 5 (Phản hồi &amp; Kiểm soát ↺ 2 &amp; 3):</strong> Con người phát hiện lỗi sai thực tế, kích hoạt xử lí an toàn và cập nhật lại dữ liệu / mô hình!'
+        };
+
+        function highlightArch(num) {
+            archStep = num;
+            document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('ring-4', 'ring-sky-500', '-translate-y-1', 'shadow-lg'));
+            const node = document.getElementById(`arch-${num}`);
+            if (node) node.classList.add('ring-4', 'ring-sky-500', '-translate-y-1', 'shadow-lg');
+            document.getElementById('arch-msg').innerHTML = ARCH_MSGS[num];
+        }
+
+        function stepArch5() {
+            archStep = (archStep % 5) + 1;
+            highlightArch(archStep);
+        }
+
+        /* Slide 5: Mini-quiz kiểm tra ràng buộc Mục tiêu -> Dữ liệu */
+        function checkS5Quiz(choice) {
+            const fb = document.getElementById('s5-quiz-fb');
+            fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-rose-100', 'text-rose-900');
+            if (choice === 2) {
+                fb.classList.add('bg-emerald-100', 'text-emerald-900');
+                fb.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> CHÍNH XÁC! AI chưa từng học ảnh thức ăn thừa, lá cây hay giấy ướt nên sẽ <strong>nhận diện sai hàng loạt</strong> — chứng minh Mục tiêu bắt buộc phải quyết định Dữ liệu!';
+            } else {
+                fb.classList.add('bg-rose-100', 'text-rose-900');
+                fb.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600 mr-1"></i> Sai rồi! AI chỉ học từ dữ liệu ta đưa vào: nếu chỉ có ảnh chai nhựa sạch, nó không thể nhận biết rác ướt và rác khô khác được!';
+            }
+        }
+
+        /* Slide 6: Chọn khối trong Bản thiết kế mẫu */
+        function selectBlueprintSample(num, el) {
+            document.querySelectorAll('.bp-card').forEach(c => c.classList.remove('ring-4', 'ring-amber-400', 'scale-[1.01]'));
+            el.classList.add('ring-4', 'ring-amber-400', 'scale-[1.01]');
+            document.getElementById('bp-logic-bar').innerHTML = `<i class="fa-solid fa-link mr-1.5"></i> ${BP_LOGIC_TEXT[num]}`;
+        }
+
+        /* Slide 7: Checklist 4 tiêu chí */
+        function toggleAuditBox(card) {
+            const active = card.classList.toggle('checked-audit');
+            const ico = card.querySelector('.audit-ico');
+            if (active) {
+                card.classList.remove('border-slate-200');
+                card.classList.add('border-emerald-500', 'bg-emerald-50/40');
+                ico.className = 'audit-ico w-9 h-9 rounded-xl bg-emerald-600 border-2 border-emerald-600 text-white flex items-center justify-center text-lg shrink-0 mt-0.5 transition shadow';
+            } else {
+                card.classList.add('border-slate-200');
+                card.classList.remove('border-emerald-500', 'bg-emerald-50/40');
+                ico.className = 'audit-ico w-9 h-9 rounded-xl bg-slate-100 border-2 border-slate-300 text-slate-400 flex items-center justify-center text-lg shrink-0 mt-0.5 transition';
+            }
+            const done = document.querySelectorAll('.checked-audit').length;
+            const st = document.getElementById('audit-status');
+            if (done === 4) {
+                st.innerHTML = '<i class="fa-solid fa-award text-amber-400 mr-1.5"></i> ĐẠT TRỌN 4/4 DẤU TICK CHECKLIST! Bản thiết kế đã sẵn sàng triển khai và bảo vệ trước lớp!';
+                showToast('Đã kiểm tra đủ 4/4 tiêu chí chất lượng!', 'success');
+            } else {
+                st.innerHTML = `<i class="fa-solid fa-clipboard-check text-emerald-400 mr-1.5"></i> Nhắc các nhóm: Dùng đúng <strong>4 dấu tick Checklist</strong> này để tự rà soát trước khi nộp Sơ đồ A3! (Đã tick: ${done}/4)`;
+            }
+        }
+
+        function resetChecklistS7() {
+            document.querySelectorAll('.audit-card.checked-audit').forEach(c => toggleAuditBox(c));
+        }
+
+        /* Slide 8: Xem gợi ý nhanh theo đề tài nhóm */
+        function showTopicHint(num, el) {
+            document.querySelectorAll('.topic-card').forEach(c => c.classList.remove('ring-4', 'ring-sky-400/50', 'bg-sky-50/40'));
+            el.classList.add('ring-4', 'ring-sky-400/50', 'bg-sky-50/40');
+            document.getElementById('topic-hint-box').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-sky-600 mr-1.5"></i> ${TOPIC_HINTS[num]}`;
+        }
+
+        /* Slide 9: Đặt lại checkbox chấm nhóm */
+        function resetPeerChecks() {
+            document.querySelectorAll('.peer-chk').forEach(c => c.checked = false);
+        }
+
+        /* -------------------------------------------------------------------
+         * BỘ ĐẾM THỜI GIAN (SLIDE 3, 8, 9, 10) + ÂM BÁO WEB AUDIO API
+         * ------------------------------------------------------------------- */
+        function formatMMSS(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function playBellSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.6);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.7);
+            } catch (e) {
+                // Bỏ qua nếu trình duyệt chặn audio
+            }
+        }
+
+        function toggleTimer(key, defaultSeconds) {
+            if (!timers[key]) {
+                timers[key] = { remaining: defaultSeconds, interval: null };
+            }
+            const t = timers[key];
+            const btn = document.getElementById(`btn-timer-${key}`);
+            const display = document.getElementById(`timer-${key}`);
+
+            if (t.interval) {
+                clearInterval(t.interval);
+                t.interval = null;
+                btn.textContent = 'Tiếp tục';
+            } else {
+                if (t.remaining <= 0) t.remaining = defaultSeconds;
+                btn.textContent = 'Tạm dừng';
+                t.interval = setInterval(() => {
+                    t.remaining--;
+                    display.textContent = formatMMSS(Math.max(0, t.remaining));
+                    if (t.remaining <= 0) {
+                        clearInterval(t.interval);
+                        t.interval = null;
+                        btn.textContent = (key === 's8' || key === 's9') ? 'Bắt đầu' : 'Chạy';
+                        playBellSound();
+                        showToast('Hết giờ hoạt động!', 'warning');
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer(key, defaultSeconds) {
+            if (timers[key] && timers[key].interval) {
+                clearInterval(timers[key].interval);
+            }
+            timers[key] = { remaining: defaultSeconds, interval: null };
+            document.getElementById(`timer-${key}`).textContent = formatMMSS(defaultSeconds);
+            document.getElementById(`btn-timer-${key}`).textContent = (key === 's8' || key === 's9') ? 'Bắt đầu' : 'Chạy';
+        }
+
+        /* -------------------------------------------------------------------
+         * BỘ PHIẾU HỌC TẬP TIẾT 11 (XEM & IN CHUẨN KHỔ A4)
+         * ------------------------------------------------------------------- */
+        function openWorksheetModal(type = 'p11d11', showSample = false) {
+            const modal = document.getElementById('worksheet-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            switchWorksheetType(type);
+            setWorksheetMode(showSample);
+        }
+
+        function closeWorksheetModal() {
+            const modal = document.getElementById('worksheet-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchWorksheetType(type) {
+            currentWorksheetType = type;
+            const sheetInd = document.getElementById('sheet-p11d11');
+            const sheetGrp = document.getElementById('sheet-group');
+            const tabInd = document.getElementById('tab-ws-p11d11');
+            const tabGrp = document.getElementById('tab-ws-group');
+
+            if (type === 'p11d11') {
+                sheetInd.classList.remove('hidden');
+                sheetGrp.classList.add('hidden');
+                tabInd.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold transition';
+                tabGrp.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white text-xs font-bold transition';
+            } else {
+                sheetInd.classList.add('hidden');
+                sheetGrp.classList.remove('hidden');
+                tabGrp.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold transition';
+                tabInd.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white text-xs font-bold transition';
+            }
+            setWorksheetMode(currentWorksheetSample);
+        }
+
+        function setWorksheetMode(isSample) {
+            currentWorksheetSample = isSample;
+            const btnBlank = document.getElementById('btn-ws-blank');
+            const btnSample = document.getElementById('btn-ws-sample');
+
+            if (isSample) {
+                btnSample.className = 'px-3 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold transition';
+                btnBlank.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition';
+            } else {
+                btnBlank.className = 'px-3 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold transition';
+                btnSample.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition';
+            }
+
+            document.querySelectorAll('.ws-field, .ws-cell').forEach(el => {
+                el.style.whiteSpace = 'pre-line';
+                el.textContent = isSample ? el.dataset.sample : el.dataset.blank;
+            });
+        }
+
+        function printWorksheet() {
+            try {
+                window.print();
+            } catch (e) {
+                showToast('Hãy nhấn Ctrl + P (hoặc Cmd + P) để in Phiếu học tập khổ A4.', 'info');
+            }
+        }
+
+        /* -------------------------------------------------------------------
+         * PHÍM TẮT BÀN PHÍM & VUỐT CẢM ỨNG
+         * ------------------------------------------------------------------- */
+        document.addEventListener('keydown', (e) => {
+            const modalOpen = !document.getElementById('worksheet-modal').classList.contains('hidden');
+            if (e.key === 'Escape' && modalOpen) {
+                closeWorksheetModal();
+                return;
+            }
+            if (modalOpen) return;
+
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key.toLowerCase() === 'n') {
+                toggleNotes();
+            } else if (e.key.toLowerCase() === 'p') {
+                openWorksheetModal('p11d11', false);
+            }
+        });
+
+        function setupTouchSwipe() {
+            const area = document.getElementById('slide-viewport');
+            let startX = 0;
+            let startY = 0;
+            area.addEventListener('touchstart', (e) => {
+                startX = e.changedTouches[0].screenX;
+                startY = e.changedTouches[0].screenY;
+            }, { passive: true });
+            area.addEventListener('touchend', (e) => {
+                const dx = e.changedTouches[0].screenX - startX;
+                const dy = e.changedTouches[0].screenY - startY;
+                if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                    if (dx < 0) nextSlide();
+                    else prevSlide();
+                }
+            }, { passive: true });
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
